@@ -9,6 +9,7 @@ export type RecordingAsset = {
   language_code: string;
   style: string;
   transcript: string;
+  transcript_verified: boolean;
   duration_ms: number;
   qc_status: string;
   features: Record<string, unknown>;
@@ -39,6 +40,17 @@ export type Generation = {
   model_version: string;
   timings_ms: Record<string, number>;
 };
+
+async function responseError(response: Response, fallback: string) {
+  try {
+    const value = await response.json();
+    if (typeof value.detail === "string" && value.detail.trim())
+      return value.detail;
+    if (Array.isArray(value.detail)) return JSON.stringify(value.detail);
+  } catch {}
+  return fallback;
+}
+
 export class Api {
   constructor(public token: string) {}
   async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
@@ -52,15 +64,7 @@ export class Api {
       body: body ? (form ? body : JSON.stringify(body)) : undefined,
     });
     if (!response.ok) {
-      let detail = "Request failed";
-      try {
-        const value = await response.json();
-        detail =
-          typeof value.detail === "string"
-            ? value.detail
-            : JSON.stringify(value.detail);
-      } catch {}
-      throw new Error(detail);
+      throw new Error(await responseError(response, "Request failed"));
     }
     return response.json();
   }
@@ -70,7 +74,10 @@ export class Api {
     });
     if (!response.ok)
       throw new Error(
-        "Audio or export unavailable. Check current consent and expiry.",
+        await responseError(
+          response,
+          "Audio or export unavailable. Check current consent and expiry.",
+        ),
       );
     return response.blob();
   }

@@ -25,3 +25,4 @@ evaluations/private/
 .local/
 *.egg-info/
 *.tsbuildinfo
+.test/

@@ -32,6 +32,7 @@ import { AudioPreview, Recorder } from "./Recorder";
 import { ReasoningPreview } from "./ReasoningPreview";
 import { TrialReviewCard } from "./TrialReviewCard";
 import { ConsentEvidence } from "./ConsentEvidence";
+import { voiceActions } from "./voiceActions";
 
 type Page =
   | "overview"
@@ -154,6 +155,13 @@ export default function App() {
     turnEpoch = useRef(0);
   const api = new Api(token),
     selected = voices.find((v) => v.id === voiceId);
+  const availability = voiceActions({
+    voice: selected,
+    role,
+    language,
+    style,
+    ttsConfigured: cap?.tts.configured ?? false,
+  });
   const refresh = useCallback(async (credential: string) => {
     const client = new Api(credential);
     const [v, l, c, me] = await Promise.all([
@@ -262,7 +270,10 @@ export default function App() {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
   async function synthesize(trial = false) {
-    if (!selected) throw new Error("Select a voice first.");
+    const reason = trial
+      ? availability.trialReason
+      : availability.synthesisReason;
+    if (reason) throw new Error(reason);
     const path = trial ? `/v1/voices/${voiceId}/trials` : "/v1/tts/synthesize";
     const result = await api.request<Generation>(path, "POST", {
       voice_id: voiceId,
@@ -1058,19 +1069,26 @@ export default function App() {
                       <h2>Always in your control</h2>
                       <button
                         className="text-button"
-                        disabled={busy}
+                        disabled={busy || !!availability.exportReason}
+                        aria-describedby="export-prerequisites"
                         onClick={() =>
-                          void action(() =>
-                            download(
+                          void action(async () => {
+                            if (availability.exportReason)
+                              throw new Error(availability.exportReason);
+                            await download(
                               `/v1/voices/${voiceId}/export`,
                               "voice-export.zip",
-                            ),
-                          )
+                            );
+                          })
                         }
                       >
                         <Download size={16} />
                         Export voice & recordings
                       </button>
+                      <p className="muted" id="export-prerequisites">
+                        {availability.exportReason ||
+                          "Export is available with verified, current speaker consent."}
+                      </p>
                       <button
                         className="text-button"
                         disabled={busy || selected.status !== "active"}
@@ -1182,7 +1200,10 @@ export default function App() {
                 <div className="button-row">
                   <button
                     className="primary"
-                    disabled={busy || !selected || !speechText.trim()}
+                    disabled={
+                      busy || !!availability.trialReason || !speechText.trim()
+                    }
+                    aria-describedby="trial-prerequisites"
                     onClick={() => void action(() => synthesize(true))}
                   >
                     <FlaskConical size={17} />
@@ -1192,14 +1213,27 @@ export default function App() {
                     className="secondary"
                     disabled={
                       busy ||
-                      selected?.status !== "active" ||
+                      !!availability.synthesisReason ||
                       !speechText.trim()
                     }
+                    aria-describedby="synthesis-prerequisites"
                     onClick={() => void action(() => synthesize())}
                   >
                     Synthesize speech
                   </button>
                 </div>
+                {availability.trialReason && (
+                  <p className="muted" id="trial-prerequisites">
+                    <strong>Before generating a trial: </strong>
+                    {availability.trialReason}
+                  </p>
+                )}
+                {availability.synthesisReason && (
+                  <p className="muted" id="synthesis-prerequisites">
+                    <strong>Before synthesizing speech: </strong>
+                    {availability.synthesisReason}
+                  </p>
+                )}
                 <p className="muted">
                   Reference-guided delivery; no unverified native pitch or speed
                   controls.

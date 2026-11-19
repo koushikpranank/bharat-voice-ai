@@ -36,3 +36,13 @@ def test_real_adapter_reports_missing_model(client):
                                                             "language_code": "te-IN"})
     assert response.status_code == 503
     assert "unavailable" in response.json()["detail"]
+
+
+def test_draft_export_and_trials_require_real_verified_consent(client):
+    voice = client.post("/v1/voices", json={"name": "Draft", "speaker_id": "pending"}).json()["id"]
+    assert client.get(f"/v1/voices/{voice}/trials").json() == []
+    for response in [client.get(f"/v1/voices/{voice}/export"),
+                     client.post(f"/v1/voices/{voice}/trials", json={"voice_id": voice,
+                         "language_code": "te-IN", "text": "A new sentence"})]:
+        assert response.status_code == 403
+        assert response.json()["detail"] == "Verified, current speaker consent is required"
