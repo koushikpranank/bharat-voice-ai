@@ -1,0 +1,138 @@
+import hashlib
+import time
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import Response
+from sqlalchemy import select
+
+from apps.api.contracts import SynthesisRequest, TrialReview
+from apps.api.db import Media, Recording, Trial
+from apps.api.enrollment import audit, check_consent, get_voice, profile
+from apps.api.security import authenticate, require_role
+from packages.telemetry import timed
+from services.prosody import plan
+
+router = APIRouter(prefix="/v1")
+
+
+async def generate(request, p, body, trial=False, session_id=None, generation=None):
+    timings = {}
+    with request.app.state.db() as db:
+        voice = get_voice(db, body.voice_id, p, active=not trial)
+        check_consent(db, voice)
+        reference, prosody = plan(db, voice.id, body.language_code, body.style, body.text)
+        version, reference_id = voice.version, reference.id
+        audio = request.app.state.storage.get(reference.reference_key)
+        transcript = reference.transcript
+        if trial and prosody["text"] == transcript.strip():
+            raise HTTPException(422, "Trial text must be held out from the reference transcript")
+    with timed("tts", timings):
+        speech = await request.app.state.providers.tts.synthesize(prosody["text"], body.language_code,
+                                                                 audio, transcript)
+    media_id = uuid4().hex
+    key = f"{p.tenant_id}/{body.voice_id}/{media_id}.generated"
+    with request.app.state.db() as db:
+        voice = get_voice(db, body.voice_id, p, active=not trial)
+        check_consent(db, voice)
+        if voice.version != version:
+            raise HTTPException(409, "Voice changed during generation; discarded output")
+        if session_id:
+            from apps.api.sessions import get_session
+            session = get_session(db, session_id, p)
+            if session.generation != generation:
+                raise HTTPException(409, "Turn cancelled; discarded output")
+        request.app.state.storage.put(key, speech.audio)
+        db.add(Media(id=media_id, voice_id=voice.id, object_key=key, language_code=body.language_code,
+                      model_version=speech.model_version,
+                      expires_at=time.time() + request.app.state.settings.media_ttl_seconds))
+        if trial:
+            db.add(Trial(voice_id=voice.id, recording_id=reference_id, media_id=media_id,
+                         language_code=body.language_code, text_hash=hashlib.sha256(
+                             prosody["text"].encode()).hexdigest()))
+        audit(db, request, p, "voice.trial_generated" if trial else "voice.synthesized", voice.id)
+        db.commit()
+    return {"media_id": media_id, "audio_url": f"/v1/media/{media_id}", "sample_rate": speech.sample_rate,
+            "model_version": speech.model_version, "language_code": body.language_code,
+            "reference_language": prosody["reference_language"], "speaker_id": voice.speaker_id,
+            "prosody": prosody, "timings_ms": timings}
+
+
+@router.post("/tts/synthesize")
+async def synthesize(body: SynthesisRequest, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    return await generate(request, p, body)
+
+
+@router.post("/voices/{voice_id}/trials")
+async def create_trial(voice_id: str, body: SynthesisRequest, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "enroller", "reviewer")
+    if voice_id != body.voice_id:
+        raise HTTPException(422, "Path and body voice IDs must agree")
+    return await generate(request, p, body, trial=True)
+
+
+@router.get("/voices/{voice_id}/trials")
+def trials(voice_id: str, request: Request, p=Depends(authenticate)):
+    with request.app.state.db() as db:
+        get_voice(db, voice_id, p)
+        return [{"id": t.id, "language_code": t.language_code, "media_id": t.media_id,
+                 "recording_id": t.recording_id, "naturalness": t.naturalness,
+                 "identity_approved": t.identity_approved, "pronunciation_approved": t.pronunciation_approved,
+                 "reviewer": t.reviewer} for t in db.scalars(select(Trial).where(Trial.voice_id == voice_id))]
+
+
+@router.post("/voices/{voice_id}/trials/{trial_id}/review")
+def review_trial(voice_id: str, trial_id: str, body: TrialReview, request: Request, p=Depends(authenticate)):
+    require_role(p, "reviewer")
+    with request.app.state.db() as db:
+        voice = get_voice(db, voice_id, p)
+        check_consent(db, voice)
+        trial = db.scalar(select(Trial).where(Trial.id == trial_id, Trial.voice_id == voice_id))
+        if not trial:
+            raise HTTPException(404, "Trial not found")
+        trial.naturalness = body.naturalness
+        trial.identity_approved, trial.pronunciation_approved = body.identity_approved, body.pronunciation_approved
+        trial.reviewer = p.actor_id
+        audit(db, request, p, "trial.reviewed", trial.id)
+        db.commit()
+        return {"id": trial.id, "reviewed": True}
+
+
+@router.post("/voices/{voice_id}/approve")
+def approve(voice_id: str, request: Request, p=Depends(authenticate)):
+    require_role(p, "reviewer")
+    with request.app.state.db() as db:
+        voice = get_voice(db, voice_id, p)
+        check_consent(db, voice)
+        records = db.scalars(select(Recording).where(Recording.voice_id == voice_id,
+                                                     Recording.qc_status == "approved")).all()
+        languages = {r.language_code for r in records}
+        if not languages:
+            raise HTTPException(409, "No approved references")
+        for language in languages:
+            ids = [r.id for r in records if r.language_code == language]
+            approved_trials = db.scalars(select(Trial).where(Trial.voice_id == voice_id,
+                Trial.language_code == language, Trial.recording_id.in_(ids), Trial.naturalness >= 4.3,
+                Trial.identity_approved.is_(True), Trial.pronunciation_approved.is_(True),
+                Trial.reviewer.is_not(None))).all()
+            if len({t.text_hash for t in approved_trials}) < 10:
+                raise HTTPException(409, f"{language}: ten distinct, reviewed held-out trials (naturalness ≥4.3) required")
+        voice.status = "active"
+        voice.version += 1
+        audit(db, request, p, "voice.activated", voice.id)
+        db.commit()
+        return profile(db, voice)
+
+
+@router.get("/media/{media_id}")
+def playback(media_id: str, request: Request, p=Depends(authenticate)):
+    with request.app.state.db() as db:
+        media = db.get(Media, media_id)
+        if not media:
+            raise HTTPException(404, "Audio not found")
+        voice = get_voice(db, media.voice_id, p)
+        check_consent(db, voice)
+        if media.expires_at < time.time():
+            raise HTTPException(410, "Generated audio expired")
+        return Response(request.app.state.storage.get(media.object_key), media_type="audio/wav")

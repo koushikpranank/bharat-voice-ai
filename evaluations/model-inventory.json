@@ -1,0 +1,41 @@
+{
+  "checked_at": "2026-11-19T16:08:55.430574+00:00",
+  "models": [
+    {
+      "name": "indicf5",
+      "repository": "ai4bharat/IndicF5",
+      "revision": "fb652a96e508091045890dae5bb99fe511facbcf",
+      "gated": "auto",
+      "license_reported": "mit",
+      "rights_review": "pending",
+      "benchmarked": false
+    },
+    {
+      "name": "indicconformer",
+      "repository": "ai4bharat/indic-conformer-600m-multilingual",
+      "revision": "2a77d305038dfc502fd9464e7d028b90381976cb",
+      "gated": "auto",
+      "license_reported": "mit",
+      "rights_review": "pending",
+      "benchmarked": false
+    },
+    {
+      "name": "faster_whisper",
+      "repository": "Systran/faster-whisper-base",
+      "revision": "ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
+      "gated": false,
+      "license_reported": "mit",
+      "rights_review": "pending",
+      "benchmarked": false
+    },
+    {
+      "name": "llm",
+      "repository": "Qwen/Qwen3-4B",
+      "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "gated": false,
+      "license_reported": "apache-2.0",
+      "rights_review": "pending",
+      "benchmarked": false
+    }
+  ]
+}

@@ -5,7 +5,8 @@ models:
     role: tts
     license_reported: MIT
     rights_review: pending
-    revision: null
+    revision: fb652a96e508091045890dae5bb99fe511facbcf
+    source_revision: 13f7c4d627cc10111aea8fe9c0039462cacacdc7
     access: gated
     output_sample_rate: 24000
     capabilities: [reference_audio, exact_reference_transcript, full_utterance]
@@ -15,14 +16,15 @@ models:
     role: stt_candidate
     license_reported: pending_checkpoint_review
     rights_review: pending
-    revision: null
+    revision: 2a77d305038dfc502fd9464e7d028b90381976cb
   faster_whisper:
     repository: Systran/faster-whisper-base
     role: stt_cpu_baseline
     rights_review: pending
-    revision: null
+    revision: ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66
   llm:
-    repository: Qwen/Qwen3-4B
+    repository: Qwen/Qwen3-1.7B
     role: ollama_candidate
     rights_review: pending
     revision: null
+    development_tag: qwen3:1.7b

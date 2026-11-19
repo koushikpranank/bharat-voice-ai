@@ -1,0 +1,11 @@
+FROM python:3.10-slim
+ARG INDICF5_SOURCE_REVISION
+RUN test -n "$INDICF5_SOURCE_REVISION"
+RUN apt-get update && apt-get install -y --no-install-recommends git ffmpeg libsndfile1 && rm -rf /var/lib/apt/lists/*
+WORKDIR /worker
+# Review the exact source and transitive requirements before building this optional model image.
+RUN pip install --no-cache-dir "git+https://github.com/AI4Bharat/IndicF5.git@${INDICF5_SOURCE_REVISION}" fastapi==0.121.1 uvicorn==0.38.0 python-multipart==0.0.20
+COPY services/tts_worker /worker/tts_worker
+RUN useradd --create-home worker && chown -R worker:worker /worker
+USER worker
+CMD ["python", "-m", "uvicorn", "tts_worker.main:app", "--host", "0.0.0.0", "--port", "9000", "--no-access-log"]

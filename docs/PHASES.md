@@ -12,7 +12,7 @@ Implemented: API health/auth/languages/metrics, shared SQLAlchemy metadata, Alem
 Implemented: React/Tailwind studio shell and enrollment UI, microphone/file capture, explicit consent and independent review, exact transcripts, FFmpeg decode, QC, optional Silero/Librosa analysis, encrypted references, export/revoke/delete. Four enrollment/security tests passed. Basic analysis accurately labels RMS fallback and unavailable alignment/identity measurements. Real speaker enrollment remains pending.
 
 ## Phase 3 — Voice synthesis
-Planned: IndicF5 worker integration, held-out trials, QA and activation, voice playground.
+Implemented: authenticated resident IndicF5 worker, pinned checkpoint/source settings, same-language/style reference selection, held-out trial generation, human rating records, activation gate, private expiring playback and speech playground. Seven synthesis tests passed across five locales using explicitly labeled test-only audio. Actual IndicF5 execution, voice identity and naturalness remain blocked on gated model access and a consented speaker; the worker image is not yet hardware-validated.
 
 ## Phase 4 — Speech and reasoning
 Planned: faster-whisper, Ollama, language routing, approved knowledge tools and memory.

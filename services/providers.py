@@ -1,6 +1,15 @@
+"""Replaceable model interfaces. No fake providers exist in application runtime."""
+import asyncio
+import io
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
+import httpx
+import soundfile as sf
+from fastapi import HTTPException
+
+from services.language import LANGUAGES
 
 
 @dataclass
@@ -29,3 +38,73 @@ class TTS(Protocol):
     async def synthesize(self, text: str, language: str, reference: bytes, transcript: str) -> Speech: ...
 
 
+class UnavailableSTT:
+    async def transcribe(self, audio, language):
+        raise HTTPException(503, "STT unavailable: configure a pinned faster-whisper snapshot")
+
+
+class WhisperSTT:
+    def __init__(self, settings):
+        self.settings = settings
+        self.model = None
+        self.lock = asyncio.Lock()
+
+    async def transcribe(self, audio, language):
+        async with self.lock:
+            return await asyncio.to_thread(self._transcribe, audio, language)
+
+    def _transcribe(self, audio, language):
+        try:
+            from faster_whisper import WhisperModel
+            if self.model is None:
+                path = Path(self.settings.whisper_model_path)
+                if not self.settings.whisper_model_path or not path.is_dir():
+                    raise HTTPException(503, "ASR requires an existing pinned local checkpoint directory")
+                self.model = WhisperModel(str(path), device=self.settings.whisper_device,
+                                          compute_type=self.settings.whisper_compute_type, local_files_only=True)
+            segments, info = self.model.transcribe(io.BytesIO(audio), language=language[:2] if language else None,
+                                                   vad_filter=True, beam_size=3)
+            text = " ".join(s.text.strip() for s in segments).strip()
+            locale = next((key for key, value in LANGUAGES.items() if value["code"] == info.language), None)
+            if not locale:
+                raise HTTPException(422, "Detected language unsupported; choose a supported language manually")
+            if not language and info.language_probability < .7:
+                raise HTTPException(422, "Language detection uncertain; choose a language manually")
+            if not text:
+                raise HTTPException(422, "No speech recognized")
+            return Transcript(text, language or locale, info.language_probability)
+        except ImportError:
+            raise HTTPException(503, "ASR extra is not installed") from None
+
+
+class WorkerTTS:
+    def __init__(self, settings):
+        self.settings = settings
+
+    async def synthesize(self, text, language, reference, transcript):
+        if not self.settings.tts_worker_url or not self.settings.tts_worker_key:
+            raise HTTPException(503, "TTS unavailable: configure the reviewed IndicF5 worker")
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.model_timeout_seconds) as client:
+                result = await client.post(self.settings.tts_worker_url.rstrip("/") + "/synthesize",
+                    headers={"Authorization": "Bearer " + self.settings.tts_worker_key},
+                    data={"text": text, "language_code": language, "reference_transcript": transcript},
+                    files={"reference": ("reference.wav", reference, "audio/wav")})
+            if result.status_code != 200:
+                raise HTTPException(503, "TTS worker rejected or failed synthesis; check private worker logs")
+            if len(result.content) > 32 * 1024 * 1024:
+                raise HTTPException(502, "TTS output exceeds audio limit")
+            audio, rate = sf.read(io.BytesIO(result.content))
+            if len(audio) == 0 or rate != 24000:
+                raise HTTPException(502, "TTS worker returned invalid output audio metadata")
+            return Speech(result.content, rate, result.headers.get("X-Model-Version", "unreported"))
+        except (httpx.HTTPError, RuntimeError, ValueError):
+            raise HTTPException(503, "TTS worker unavailable or returned invalid audio") from None
+
+
+class Providers:
+    def __init__(self, settings):
+        from services.reasoning import OllamaLLM
+        self.stt = WhisperSTT(settings) if settings.stt_backend == "faster-whisper" else UnavailableSTT()
+        self.tts = WorkerTTS(settings)
+        self.llm = OllamaLLM(settings)

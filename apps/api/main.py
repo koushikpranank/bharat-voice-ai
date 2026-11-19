@@ -26,7 +26,8 @@ def create_app(settings=None, providers=None):
         app.state.engine = engine
         app.state.storage = MediaStore(settings)
         app.state.settings = settings
-        app.state.providers = providers
+        from services.providers import Providers
+        app.state.providers = providers or Providers(settings)
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute, settings.redis_url)
         yield
         engine.dispose()
@@ -82,6 +83,8 @@ def create_app(settings=None, providers=None):
 
     from apps.api.enrollment import router as enrollment_router
     app.include_router(enrollment_router)
+    from apps.api.synthesis import router as synthesis_router
+    app.include_router(synthesis_router)
     return app
 
 
