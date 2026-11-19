@@ -1,5 +1,11 @@
 # Changes after the initial pilot delivery
 
+## 19 November 2026 — Automatic recording transcription
+
+Stopping a microphone recording or selecting an audio file now automatically transcribes it in the selected language and fills an editable Transcript field. Progress, empty-speech errors and retry are explicit. Save waits for recognition, and replacing a recording, changing voice/language or editing the text cancels/ignores stale recognition results. The original audio remains available after recognition failures, allowing manual entry. Existing local ASR is used; there is no new cloud speech dependency.
+
+Verified with 17 frontend tests, 8 transcription/reasoning API tests, production build and an isolated browser UI test using synthetic audio and an explicitly mocked transcript. The browser test confirmed automatic filling and manual correction without changing user voice records or recording the microphone.
+
 ## 19 November 2026 — Simplified internal team workflow
 
 Replaced the dashboard and review-heavy enrollment with four focused sections: Voices, Playground, Assistant and Settings. Internal enrollment uses a single speaker-authorization confirmation; it does not require an evidence form, separate reviewer login, or ten listening-trial ratings. Saving a recording now runs audio checks and enables usable references automatically. Draft exports work, new references can be added directly, and advanced details are collapsed. Existing data is preserved. Speech synthesis still requires a configured model worker and a same-language reference.

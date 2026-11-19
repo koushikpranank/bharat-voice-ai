@@ -5,10 +5,12 @@ The default workflow is now `WORKFLOW_MODE=internal`. The studio has four sectio
 ## Use it
 1. Connect in **Settings** with your team credential.
 2. In **Voices**, create a voice with a name and a single confirmation that it is your voice or the speaker authorized internal use. Existing draft profiles show the same one-time confirmation. No evidence textarea, consent version entry or reviewer credential is needed.
-3. Record/upload a clear sample, type its exact words and click **Save voice**. The app saves the original, runs audio checks, and makes usable recordings available automatically. New recordings can be added without a separate deactivation step.
+3. Record/upload a clear sample. **Transcript fills automatically** using the selected language. Check or edit the words, then click **Save voice**. The app saves the original, runs audio checks, and makes usable recordings available automatically. New recordings can be added without a separate deactivation step.
 4. Open **Playground** to generate speech. **Assistant** offers text responses or a voice conversation. The selected language is shared across these views.
 
 Export and deletion are under **Manage voice**. Audio analysis details, delivery options and workspace activity are expandable rather than always visible. Existing recordings and permission evidence are preserved; no user permissions were auto-confirmed during the update.
+
+Recognition shows a progress message and a retry action if it fails. You can always correct or type the transcript manually. Switching voice/language or starting another recording cancels the old request, so late recognition cannot overwrite a different recording or your edits. Auto-transcription uses the existing local ASR service; it does not require the voice-generation worker.
 
 ## What “ready” means
 Ready means the reference passed basic audio usability checks for internal testing. It does not imply a listener MOS score, identity verification, or commercial release approval. A same-language reference and working speech engine are still needed to synthesize speech. This machine's IndicF5 worker remains unconfigured until model access and hardware setup are completed.

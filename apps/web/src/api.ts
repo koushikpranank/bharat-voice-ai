@@ -59,10 +59,16 @@ async function responseError(response: Response, fallback: string) {
 
 export class Api {
   constructor(public token: string) {}
-  async request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  async request<T>(
+    path: string,
+    method = "GET",
+    body?: unknown,
+    signal?: AbortSignal,
+  ): Promise<T> {
     const form = body instanceof FormData;
     const response = await fetch(path, {
       method,
+      signal,
       headers: {
         Authorization: `Bearer ${this.token}`,
         ...(!form && body ? { "Content-Type": "application/json" } : {}),

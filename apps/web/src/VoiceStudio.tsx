@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AudioLines, Check, Download, Trash2, Volume2 } from "lucide-react";
 import { Api, type Voice } from "./api";
 import { AudioPreview, Recorder } from "./Recorder";
 import { downloadFile, type RunAction } from "./StudioFields";
+import {
+  RecordingTranscriber,
+  type TranscriptionStatus,
+} from "./recordingTranscriber";
 
 export function VoiceStudio({
   api,
@@ -32,6 +36,20 @@ export function VoiceStudio({
   const [preview, setPreview] = useState<Blob | null>(null),
     [transcript, setTranscript] = useState(""),
     [style, setStyle] = useState("neutral");
+  const [transcriptionStatus, setTranscriptionStatus] =
+    useState<TranscriptionStatus>("idle");
+  const [transcriptionError, setTranscriptionError] = useState("");
+  const transcriber = useMemo(
+    () =>
+      new RecordingTranscriber(api, {
+        text: setTranscript,
+        status: setTranscriptionStatus,
+        error: setTranscriptionError,
+      }),
+    [api],
+  );
+  useEffect(() => () => transcriber.cancel(), [transcriber]);
+  const transcribing = transcriptionStatus === "transcribing";
   const canEdit = ["admin", "enroller"].includes(role),
     permitted = voice?.consent.status === "verified";
   if (!voice)
@@ -51,6 +69,8 @@ export function VoiceStudio({
     onNotice("You can now add a recording.");
   }
   async function saveRecording() {
+    if (transcribing)
+      throw new Error("Please wait for the transcript to finish.");
     if (!audio || !transcript.trim())
       throw new Error("Add audio and its exact words first.");
     const form = new FormData();
@@ -77,6 +97,8 @@ export function VoiceStudio({
     }
     setAudio(null);
     setTranscript("");
+    setTranscriptionStatus("idle");
+    setTranscriptionError("");
     onNotice("Voice saved. You can try it in the playground.");
   }
   return (
@@ -128,9 +150,19 @@ export function VoiceStudio({
           </p>
         )}
         <Recorder
-          disabled={busy || !permitted || !canEdit || withdrawn}
+          disabled={busy || transcribing || !permitted || !canEdit || withdrawn}
           onError={onError}
-          onAudio={setAudio}
+          onStart={() => {
+            transcriber.cancel();
+            setAudio(null);
+            setTranscript("");
+            setTranscriptionStatus("idle");
+            setTranscriptionError("");
+          }}
+          onAudio={(blob) => {
+            setAudio(blob);
+            void transcriber.transcribe(blob, language);
+          }}
         />
         <AudioPreview blob={audio} />
         <form
@@ -140,19 +172,56 @@ export function VoiceStudio({
           }}
         >
           <label>
-            Exact words spoken
+            Transcript
             <textarea
               lang={language}
               value={transcript}
-              onChange={(event) => setTranscript(event.target.value)}
+              onChange={(event) => {
+                transcriber.cancel();
+                setTranscript(event.target.value);
+                setTranscriptionStatus("idle");
+                setTranscriptionError("");
+              }}
+              aria-busy={transcribing}
+              aria-describedby="transcription-status"
               required
               maxLength={4000}
-              placeholder="Type exactly what you said in the recording."
+              placeholder={
+                transcribing
+                  ? "Transcribing your recording…"
+                  : "Your recording will be transcribed automatically. You can edit the text here."
+              }
             />
           </label>
-          <p className="muted">
-            Check that the words match the audio before saving.
+          <p
+            className="muted"
+            id="transcription-status"
+            role="status"
+            aria-live="polite"
+          >
+            {transcribing
+              ? "Transcribing your recording…"
+              : transcriptionStatus === "ready"
+                ? "Transcript ready. Check the words and make any corrections before saving."
+                : transcriptionStatus === "error"
+                  ? "You can retry transcription or type the words manually."
+                  : "Text fills in automatically after recording or uploading. You can correct it before saving."}
           </p>
+          {transcriptionError && (
+            <p className="destructive" role="alert">
+              {transcriptionError}
+            </p>
+          )}
+          {transcriptionStatus === "error" && audio && (
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy || transcribing}
+              onClick={() => void transcriber.transcribe(audio, language)}
+            >
+              Retry transcription
+            </button>
+          )}
           <details>
             <summary>Recording options</summary>
             <label>
@@ -179,6 +248,7 @@ export function VoiceStudio({
               className="primary"
               disabled={
                 busy ||
+                transcribing ||
                 !audio ||
                 !transcript.trim() ||
                 !permitted ||

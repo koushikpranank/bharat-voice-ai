@@ -271,7 +271,7 @@ export default function App() {
               )}
               {page === "voices" && (
                 <VoiceStudio
-                  key={voiceId}
+                  key={`${voiceId}:${language}`}
                   api={api}
                   voice={selected}
                   role={role}
