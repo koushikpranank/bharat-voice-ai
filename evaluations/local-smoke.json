@@ -1,0 +1,18 @@
+{
+  "kind": "operational_smoke_not_quality_benchmark",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "quality_validated": false,
+  "tts": "blocked_model_access_and_speaker_reference",
+  "stt": {
+    "status": "loaded_rejected_silence",
+    "detail": "No speech recognized",
+    "elapsed_ms": 3295.9
+  },
+  "llm": {
+    "status": "responded",
+    "language_code": "te-IN",
+    "response": "నానా కొంతకాలా ఉంది.",
+    "elapsed_ms": 44679.18,
+    "native_speaker_review": "pending"
+  }
+}

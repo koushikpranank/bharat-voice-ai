@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Mic,Square,Upload} from 'lucide-react';
 
-export function Recorder({onAudio,onError,disabled=false}:{onAudio:(blob:Blob)=>void;onError:(message:string)=>void;disabled?:boolean}){
+export function Recorder({onAudio,onError,onStart,disabled=false}:{onAudio:(blob:Blob)=>void;onError:(message:string)=>void;onStart?:()=>void;disabled?:boolean}){
   const [recording,setRecording]=useState(false),[seconds,setSeconds]=useState(0);
   const media=useRef<MediaRecorder|null>(null),stream=useRef<MediaStream|null>(null),timer=useRef<ReturnType<typeof setInterval>|null>(null);
   const handler=useRef(onAudio);handler.current=onAudio;
@@ -15,7 +15,7 @@ export function Recorder({onAudio,onError,disabled=false}:{onAudio:(blob:Blob)=>
     rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     rec.onstop=()=>{cleanup();setRecording(false);handler.current(new Blob(chunks,{type:rec.mimeType}));};
     rec.onerror=()=>{cleanup();setRecording(false);onError('Recording failed. Please try again or upload a file.');};
-    rec.start();setRecording(true);setSeconds(0);let elapsed=0;
+    onStart?.();rec.start();setRecording(true);setSeconds(0);let elapsed=0;
     timer.current=setInterval(()=>{elapsed++;setSeconds(elapsed);if(elapsed>=30&&rec.state==='recording')rec.stop();},1000);
   }catch(error){cleanup();onError(error instanceof Error?error.message:'Microphone access failed');}}
   return <div className="recorder"><button type="button" className={recording?'danger':'primary'} disabled={disabled&&!recording} onClick={()=>recording?media.current?.stop():void start()}>{recording?<Square size={17} aria-hidden="true"/>:<Mic size={17} aria-hidden="true"/>}{recording?`Stop recording · ${seconds}s`:'Record microphone'}</button><label className="upload-button"><Upload size={17} aria-hidden="true"/>Upload audio<input type="file" accept="audio/*" disabled={disabled||recording} onChange={event=>{const file=event.target.files?.[0];if(file){if(file.size>20*1024*1024){onError('Audio must be smaller than 20 MB.');return;}onAudio(file);}event.target.value='';}}/></label><span className="muted">30 seconds maximum</span></div>;

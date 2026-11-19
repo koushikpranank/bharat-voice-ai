@@ -18,7 +18,7 @@ Implemented: authenticated resident IndicF5 worker, pinned checkpoint/source set
 Implemented: CPU faster-whisper adapter with pinned local snapshot, digest-checked Ollama adapter, explicit language routing, read-only tenant knowledge tool allowlist, independent STT/text-preview endpoints, and conversation-route foundation. Eight speech/reasoning tests passed. Public development ASR and Qwen3 1.7B downloaded locally; Telugu is the first validation target. Operational smoke results are tracked separately from accuracy and native-language quality.
 
 ## Phase 5 — Conversation
-Planned: push-to-talk, event sessions, interruption and per-stage timing.
+Implemented: complete-turn STT → LLM → authorized-reference TTS orchestration, short-lived session memory, authenticated binary-audio/text WebSocket events, one-use 30-second tickets, origin checks, playback and interruption, and stage/request timing. Four session tests passed, including in-flight output cancellation and ticket replay denial. Browser has an independent text/ASR preview while voice activation is blocked. No claim of model-level streaming, automatic VAD turn-taking, WebRTC or the 300 ms real-device interruption target.
 
 ## Phase 6 — Quality tooling
 Planned: conservative normalization, reference styles, per-language evaluation and benchmark reports.

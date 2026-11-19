@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     whisper_compute_type: str = "int8"
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""
+    ollama_expected_digest: str = ""
     tts_worker_url: str = ""
     tts_worker_key: str = ""
     model_timeout_seconds: int = 180
@@ -36,7 +37,17 @@ class Settings(BaseSettings):
     def validate_runtime(self):
         if not self.media_key or not self.api_keys:
             raise RuntimeError("Run scripts/bootstrap.py to create local credentials and media encryption key.")
+        import re
+        for token, principal in self.api_keys.items():
+            if not token or set(principal) != {"tenant_id", "actor_id", "role"}:
+                raise RuntimeError("API credential entries require tenant_id, actor_id and role")
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", principal["tenant_id"]):
+                raise RuntimeError("Tenant identifiers must be safe storage namespace identifiers")
+            if principal["role"] not in {"admin", "enroller", "reviewer", "operator"}:
+                raise RuntimeError("Invalid credential role")
         if self.environment == "production":
+            if any(len(token) < 32 for token in self.api_keys):
+                raise RuntimeError("Production credentials require at least 32 characters")
             if not self.database_url.startswith("postgresql"):
                 raise RuntimeError("Production requires PostgreSQL.")
             if not self.redis_url or self.storage_backend != "s3":
