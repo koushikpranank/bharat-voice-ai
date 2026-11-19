@@ -9,3 +9,5 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .preview-panel{margin-bottom:22px}.preview-panel>form{max-width:750px}
+
+.trial-review-card{padding:12px 0 24px;border-bottom:1px solid var(--line)}.trial-review-card fieldset{border:1px solid var(--line);border-radius:7px;padding:16px;margin-top:16px}.trial-review-card legend{font-size:12px;color:var(--muted);padding:0 6px}.trial-review-card .trial-row{border:0}.trial-review-card .trial-row p{max-width:650px;font-size:14px}

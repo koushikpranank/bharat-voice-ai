@@ -17,7 +17,7 @@ from fastapi import (
 from sqlalchemy import delete, func, select, update
 
 from apps.api.contracts import SessionCreate, SynthesisRequest, TextTurn
-from apps.api.db import Conversation, Ticket
+from apps.api.db import Conversation, Ticket, tenant_write_lock
 from apps.api.enrollment import audit, check_consent, get_voice
 from apps.api.security import Principal, authenticate, digest, require_role
 from apps.api.synthesis import generate
@@ -117,6 +117,14 @@ def capabilities(request: Request, p=Depends(authenticate)):
             "release_status": "unvalidated", "transport": "push_to_talk_websocket_prototype"}
 
 
+@router.get("/evaluations/pack/{language_code}")
+def evaluation_pack(language_code: Locale, p=Depends(authenticate)):
+    import json
+    from pathlib import Path
+    packs = json.loads((Path(__file__).resolve().parents[2] / "evaluations/packs.json").read_text(encoding="utf-8"))
+    return {"language_code": language_code, "review_status": packs["review_status"], "sentences": packs[language_code]}
+
+
 @router.post("/stt/transcribe")
 async def transcribe(request: Request, language_code: Locale | None = Form(None), file: UploadFile = File(...),
                      p=Depends(authenticate)):
@@ -136,6 +144,7 @@ async def transcribe(request: Request, language_code: Locale | None = Form(None)
 def create_session(body: SessionCreate, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator")
     with request.app.state.db() as db:
+        tenant_write_lock(db, p.tenant_id)
         check_consent(db, get_voice(db, body.voice_id, p, active=True))
         count = db.scalar(select(func.count()).select_from(Conversation).where(
             Conversation.tenant_id == p.tenant_id, Conversation.status == "active",

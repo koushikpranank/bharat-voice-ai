@@ -1,7 +1,7 @@
 import time
 import uuid
 
-from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text, create_engine
+from sqlalchemy import JSON, Float, ForeignKey, Integer, String, Text, create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 
@@ -74,6 +74,7 @@ class Trial(Base):
     media_id: Mapped[str] = mapped_column(String(32))
     language_code: Mapped[str] = mapped_column(String(10))
     text_hash: Mapped[str] = mapped_column(String(64))
+    text_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     naturalness: Mapped[float | None] = mapped_column(Float, nullable=True)
     identity_approved: Mapped[bool] = mapped_column(default=False)
     pronunciation_approved: Mapped[bool] = mapped_column(default=False)
@@ -117,3 +118,11 @@ def make_database(url):
     engine = create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
                            pool_pre_ping=True)
     return engine, sessionmaker(engine, expire_on_commit=False)
+
+
+def tenant_write_lock(db, tenant_id):
+    """Serialize quota admission, including across gateway processes on PostgreSQL."""
+    if db.bind.dialect.name == "postgresql":
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:tenant))"), {"tenant": tenant_id})
+    elif db.bind.dialect.name == "sqlite":
+        db.execute(text("BEGIN IMMEDIATE"))

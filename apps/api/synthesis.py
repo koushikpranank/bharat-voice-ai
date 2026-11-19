@@ -48,6 +48,7 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
                       expires_at=time.time() + request.app.state.settings.media_ttl_seconds))
         if trial:
             db.add(Trial(voice_id=voice.id, recording_id=reference_id, media_id=media_id,
+                         text_encrypted=request.app.state.storage.cipher.encrypt(prosody["text"].encode()).decode(),
                          language_code=body.language_code, text_hash=hashlib.sha256(
                              prosody["text"].encode()).hexdigest()))
         audit(db, request, p, "voice.trial_generated" if trial else "voice.synthesized", voice.id)
@@ -77,6 +78,8 @@ def trials(voice_id: str, request: Request, p=Depends(authenticate)):
     with request.app.state.db() as db:
         get_voice(db, voice_id, p)
         return [{"id": t.id, "language_code": t.language_code, "media_id": t.media_id,
+                 "text": request.app.state.storage.cipher.decrypt(t.text_encrypted.encode()).decode()
+                 if t.text_encrypted else None,
                  "recording_id": t.recording_id, "naturalness": t.naturalness,
                  "identity_approved": t.identity_approved, "pronunciation_approved": t.pronunciation_approved,
                  "reviewer": t.reviewer} for t in db.scalars(select(Trial).where(Trial.voice_id == voice_id))]
@@ -110,14 +113,14 @@ def approve(voice_id: str, request: Request, p=Depends(authenticate)):
         languages = {r.language_code for r in records}
         if not languages:
             raise HTTPException(409, "No approved references")
-        for language in languages:
-            ids = [r.id for r in records if r.language_code == language]
+        for language, style in {(r.language_code, r.style) for r in records}:
+            chosen, _ = plan(db, voice_id, language, style, "Reference selection validation")
             approved_trials = db.scalars(select(Trial).where(Trial.voice_id == voice_id,
-                Trial.language_code == language, Trial.recording_id.in_(ids), Trial.naturalness >= 4.3,
+                Trial.language_code == language, Trial.recording_id == chosen.id, Trial.naturalness >= 4.3,
                 Trial.identity_approved.is_(True), Trial.pronunciation_approved.is_(True),
                 Trial.reviewer.is_not(None))).all()
             if len({t.text_hash for t in approved_trials}) < 10:
-                raise HTTPException(409, f"{language}: ten distinct, reviewed held-out trials (naturalness ≥4.3) required")
+                raise HTTPException(409, f"{language}/{style}: ten distinct reviewed trials for the selected reference (naturalness ≥4.3) required")
         voice.status = "active"
         voice.version += 1
         audit(db, request, p, "voice.activated", voice.id)

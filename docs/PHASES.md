@@ -21,7 +21,7 @@ Implemented: CPU faster-whisper adapter with pinned local snapshot, digest-check
 Implemented: complete-turn STT → LLM → authorized-reference TTS orchestration, short-lived session memory, authenticated binary-audio/text WebSocket events, one-use 30-second tickets, origin checks, playback and interruption, and stage/request timing. Four session tests passed, including in-flight output cancellation and ticket replay denial. Browser has an independent text/ASR preview while voice activation is blocked. No claim of model-level streaming, automatic VAD turn-taking, WebRTC or the 300 ms real-device interruption target.
 
 ## Phase 6 — Quality tooling
-Planned: conservative normalization, reference styles, per-language evaluation and benchmark reports.
+Implemented: Unicode-safe conservative normalization, quality-ranked same-language/style references, per-selected-reference trial gates, encrypted expected trial text for pronunciation review, ten draft held-out sentences for each language, WER/CER and latency benchmark CLI, blinded human-rating scorer and missing-language handling. No fixed language speed rules. Human-rated improvement, pitch-control research, first-audible timing and natural phrase joins remain unproven; this phase supplies measurement tooling, not a quality-pass claim.
 
 ## Phase 7 — Pilot operations
 Planned: quotas, rate limits, revocation race checks, Compose, monitoring, runbook and security tests.
