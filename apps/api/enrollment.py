@@ -9,7 +9,17 @@ from fastapi.responses import Response
 from sqlalchemy import delete, func, select
 
 from apps.api.contracts import ConsentCreate, ConsentReview, VoiceCreate, VoiceUpdate
-from apps.api.db import Audit, Consent, Conversation, Media, Recording, Ticket, Trial, Voice
+from apps.api.db import (
+    Audit,
+    Consent,
+    Conversation,
+    Media,
+    Recording,
+    Ticket,
+    Trial,
+    Voice,
+    tenant_write_lock,
+)
 from apps.api.security import authenticate, require_role
 from services.audio import analyze, decode, wav_bytes
 from services.language import Locale, Style
@@ -18,7 +28,7 @@ router = APIRouter(prefix="/v1")
 
 
 def get_voice(db, voice_id, principal, active=False):
-    voice = db.scalar(select(Voice).where(Voice.id == voice_id, Voice.tenant_id == principal.tenant_id))
+    voice = db.scalar(select(Voice).where(Voice.id == voice_id, Voice.tenant_id == principal.tenant_id).with_for_update())
     if not voice or voice.status == "deleted":
         raise HTTPException(404, "Voice not found")
     if active and voice.status != "active":
@@ -69,6 +79,7 @@ def list_voices(request: Request, p=Depends(authenticate)):
 def create_voice(body: VoiceCreate, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "enroller")
     with request.app.state.db() as db:
+        tenant_write_lock(db, p.tenant_id)
         count = db.scalar(select(func.count()).select_from(Voice).where(
             Voice.tenant_id == p.tenant_id, Voice.status != "deleted"))
         if count >= request.app.state.settings.max_voices_per_tenant:
@@ -127,6 +138,8 @@ def verify(voice_id: str, body: ConsentReview, request: Request, p=Depends(authe
         consent = db.scalar(select(Consent).where(Consent.voice_id == voice.id))
         if not consent or consent.revoked_at or voice.status == "revoked":
             raise HTTPException(409, "No current consent to verify")
+        if consent.verified_at:
+            raise HTTPException(409, "Consent is already verified")
         if consent.attested_by == p.actor_id:
             raise HTTPException(403, "A different reviewer must verify speaker permission")
         consent.verified_by = p.actor_id
@@ -161,6 +174,7 @@ async def upload(voice_id: str, request: Request, language_code: Locale = Form(.
     recording_id = uuid4().hex
     master_key, ref_key = f"{p.tenant_id}/{voice_id}/{recording_id}.master", f"{p.tenant_id}/{voice_id}/{recording_id}.reference"
     with request.app.state.db() as db:
+        tenant_write_lock(db, p.tenant_id)
         voice = get_voice(db, voice_id, p)
         check_consent(db, voice)
         if voice.status == "active":

@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+data
+.tools
+.venv
+.local
+**/node_modules
+**/dist
+**/__pycache__
+*.egg-info
+evaluations/private

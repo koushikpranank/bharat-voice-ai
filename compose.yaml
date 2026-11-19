@@ -1,0 +1,75 @@
+name: bharat-voice-ai
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: bharat
+      POSTGRES_USER: bharat
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run bootstrap or configure POSTGRES_PASSWORD}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U bharat -d bharat']
+      interval: 5s
+      retries: 15
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: [redis-server, --appendonly, 'yes']
+    volumes: [redis:/data]
+    restart: unless-stopped
+  minio:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.storage
+    command: server /data --console-address ':9001'
+    environment:
+      MINIO_ROOT_USER: bharat-storage
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run bootstrap or configure MINIO_ROOT_PASSWORD}
+    volumes: [media:/data]
+    restart: unless-stopped
+  api:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://bharat:${POSTGRES_PASSWORD}@postgres:5432/bharat
+      MEDIA_ROOT: /app/data/media
+      STORAGE_BACKEND: s3
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: bharat-private
+      AWS_ACCESS_KEY_ID: bharat-storage
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      AWS_DEFAULT_REGION: us-east-1
+      DEV_CREATE_STORAGE_BUCKET: 'true'
+      REDIS_URL: redis://redis:6379/0
+      OLLAMA_URL: http://ollama:11434
+      WHISPER_MODEL_PATH: /models/whisper-base
+      CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080"]'
+    volumes: ['./data/models/whisper-base:/models/whisper-base:ro']
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio: {condition: service_started}
+      redis: {condition: service_started}
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 15s
+      retries: 10
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:0.13.5@sha256:6f5589597ef2cd6abb94cd34221ef46a880a4c5393973a646979e7804eb8b573
+    profiles: [models]
+    volumes: ['./data/models/ollama:/root/.ollama/models']
+    restart: unless-stopped
+volumes:
+  postgres:
+  redis:
+  media:

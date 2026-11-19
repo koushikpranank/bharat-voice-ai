@@ -33,6 +33,8 @@ def create_app(settings=None, providers=None):
         engine.dispose()
 
     app = FastAPI(title="Bharat Voice AI", version="0.1.0", lifespan=lifespan)
+    from apps.api.limits import BodyLimitMiddleware
+    app.add_middleware(BodyLimitMiddleware, maximum=settings.max_upload_bytes + 65536)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
                        expose_headers=["X-Request-ID"])

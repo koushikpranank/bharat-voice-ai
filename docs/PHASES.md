@@ -24,7 +24,7 @@ Implemented: complete-turn STT → LLM → authorized-reference TTS orchestratio
 Implemented: Unicode-safe conservative normalization, quality-ranked same-language/style references, per-selected-reference trial gates, encrypted expected trial text for pronunciation review, ten draft held-out sentences for each language, WER/CER and latency benchmark CLI, blinded human-rating scorer and missing-language handling. No fixed language speed rules. Human-rated improvement, pitch-control research, first-audible timing and natural phrase joins remain unproven; this phase supplies measurement tooling, not a quality-pass claim.
 
 ## Phase 7 — Pilot operations
-Planned: quotas, rate limits, revocation race checks, Compose, monitoring, runbook and security tests.
+Implemented: tenant admission locks, configurable quotas, Redis-capable rate limits, bounded HTTP/audio ingress, consent recheck after inference, retention/retry maintenance, audit metadata, loopback local launch script, development Compose with PostgreSQL/MinIO/Redis, isolated worker image, authenticated Prometheus scrape example, security and operations runbooks. Five additional security tests pass (32 total). React source is formatted; CI builds both API and web. Docker runtime, production identities, immutable audit export, GPU queue/scale, cloud deployment and five-session hardware stress are not validated or deployed.
 
 ## Phase 8 — Release decision
 Planned: automated verification evidence and honest readiness report. Native-speaker panels, identity, MOS, pronunciation, real latency and five-session GPU stress results remain required before release.

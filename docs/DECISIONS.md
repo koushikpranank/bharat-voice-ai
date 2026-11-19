@@ -26,3 +26,6 @@ IndicF5 uses upstream custom model code. The worker requires an exact revision a
 
 ## ADR 009 — Telugu-first validation and CPU-friendly development
 The user selected Telugu first and confirmed no gated model access or GPU server. Install a pinned public Whisper base ASR snapshot and Qwen3 1.7B through the existing Ollama installation as development candidates. The smaller LLM reduces hardware pressure, but may not meet target-language quality. Text/STT previews remain useful while cloned TTS is blocked; they never claim to be a cloned voice. Real release evidence remains required for all five locales.
+
+## ADR 010 — Archived MinIO is a development fixture only
+The original prebuilt MinIO image lookup failed. The official source now states the community repository is archived/unmaintained and source-only. Compose therefore uses an immutable historical source build only for isolated local S3 compatibility testing. It is not the recommended production store. A maintained private S3-compatible service, current security review and applicable license review are mandatory before deployment. No legacy storage image is presented as production-ready.
