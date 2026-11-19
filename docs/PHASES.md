@@ -27,4 +27,17 @@ Implemented: Unicode-safe conservative normalization, quality-ranked same-langua
 Implemented: tenant admission locks, configurable quotas, Redis-capable rate limits, bounded HTTP/audio ingress, consent recheck after inference, retention/retry maintenance, audit metadata, loopback local launch script, development Compose with PostgreSQL/MinIO/Redis, isolated worker image, authenticated Prometheus scrape example, security and operations runbooks. Five additional security tests pass (32 total). React source is formatted; CI builds both API and web. Docker runtime, production identities, immutable audit export, GPU queue/scale, cloud deployment and five-session hardware stress are not validated or deployed.
 
 ## Phase 8 — Release decision
-Planned: automated verification evidence and honest readiness report. Native-speaker panels, identity, MOS, pronunciation, real latency and five-session GPU stress results remain required before release.
+Implemented: delivery/readiness report, browser screenshots, final reviewer-evidence inspection, API schema export and verification artifacts. The release decision is **NO-GO / evidence pending**, not production approval. Final CI verifies 33 API cases and the web build/audit. Native-speaker panels, identity, MOS, pronunciation, real latency and five-session GPU stress results remain required before release.
+
+## Pushed implementation snapshots
+- Phase 0 — `3038099`: requirements, model feasibility and decisions.
+- Phase 1 — `64d76cd`: core API, database, encryption, migrations and CI.
+- Phase 2 — `3a7192f`: studio and consent/audio enrollment lifecycle.
+- Phase 3 — `7c9defc`: TTS worker integration, reference selection, trials and activation.
+- Phase 4 — `b21e007`: local ASR/LLM setup and language/tool routing. Its historical CI found a missing settings field; the dependent change was included in Phase 5 and current CI is green.
+- Phase 5 — `339cceb`: conversation UI, cancellation/security contracts and local smoke evidence.
+- Phase 6 — `2138621`: selected-reference gates, evaluation packs, benchmark and panel tools.
+- Phase 7 — `c975457`: security, retention, patched dependencies, Compose and operations docs.
+- Phase 8 — tag `phase-8`: final handoff, reviewer evidence inspection, screenshots, schema and readiness evidence. See the tag for its immutable commit SHA.
+
+All tags are annotated. No private recordings, credentials, local model weights or generated audio are pushed. Phase tags are implementation milestones; model/release acceptance remains explicitly open.

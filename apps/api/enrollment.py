@@ -153,6 +153,23 @@ def verify(voice_id: str, body: ConsentReview, request: Request, p=Depends(authe
         return profile(db, voice)
 
 
+@router.get("/voices/{voice_id}/consent")
+def consent_evidence(voice_id: str, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "enroller", "reviewer")
+    with request.app.state.db() as db:
+        get_voice(db, voice_id, p)
+        consent = db.scalar(select(Consent).where(Consent.voice_id == voice_id))
+        if not consent:
+            raise HTTPException(404, "Consent evidence not found")
+        result = {"version": consent.version, "scope": consent.scope,
+                  "evidence": request.app.state.storage.cipher.decrypt(consent.evidence.encode()).decode(),
+                  "attested_by": consent.attested_by, "verified_by": consent.verified_by,
+                  "granted_at": consent.granted_at, "revoked_at": consent.revoked_at}
+        audit(db, request, p, "consent.evidence_viewed", voice_id)
+        db.commit()
+        return result
+
+
 @router.post("/voices/{voice_id}/recordings", status_code=201)
 async def upload(voice_id: str, request: Request, language_code: Locale = Form(...),
                  style: Style = Form("neutral"), transcript: str = Form(..., min_length=1, max_length=4000),

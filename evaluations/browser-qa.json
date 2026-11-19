@@ -1,0 +1,16 @@
+{
+  "environment": "local_development",
+  "authentication": "passed_with_local_admin_credential_not_logged",
+  "profile_creation": "Telugu pilot draft; speaker-pending-verification",
+  "consent": "missing; no speaker permission submitted",
+  "recording_before_consent": "disabled",
+  "text_preview": "real_ollama_response_received",
+  "text_preview_language_code": "te-IN",
+  "text_preview_llm_ms": 9170.57,
+  "text_quality_validated": false,
+  "desktop_layout": "checked; no document overflow",
+  "small_screen_layout": "checked below 375 CSS pixels; no document overflow",
+  "microphone_capture": "not_performed_no_speaker_supplied",
+  "cloned_speech": "not_tested_model_access_and_reference_missing",
+  "commercial_release": false
+}

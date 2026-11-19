@@ -45,3 +45,11 @@ def test_delete_removes_profile_and_evidence(client):
     assert client.delete(f"/v1/voices/{voice}").status_code == 200
     assert client.get(f"/v1/voices/{voice}").status_code == 404
     assert client.get("/v1/voices").json() == []
+
+
+def test_reviewer_can_inspect_scoped_evidence(client):
+    voice = enroll(client)
+    result = client.get(f"/v1/voices/{voice}/consent", headers={"Authorization": "Bearer review"})
+    assert result.status_code == 200
+    assert "explicit recorded permission" in result.json()["evidence"]
+    assert client.get(f"/v1/voices/{voice}/consent", headers={"Authorization": "Bearer other"}).status_code == 404

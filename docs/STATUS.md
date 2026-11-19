@@ -1,0 +1,36 @@
+# Delivery status — 19 November 2026
+
+## Current decision
+**Development pilot delivered. Commercial release and real cloned-voice end-to-end acceptance are NOT approved.** Implementation snapshots exist for phases 0–8, but the guide's evidence-based exit gates are not passed merely by writing code.
+
+Private repository: https://github.com/koushikpranank/bharat-voice-ai
+
+Local studio: http://127.0.0.1:5173 — API docs: http://127.0.0.1:8000/docs
+
+## Built and available
+- React/TypeScript/Tailwind studio: workspace, consent enrollment, browser recording/upload, exact transcript confirmation, reference library/QC, speech playground, listening review, text preview, conversation controls and connection/audit views.
+- FastAPI/Pydantic API: scoped roles, five locales, voice lifecycle, independent consent review with private evidence inspection, export/revoke/delete, encrypted media and expected trial text, private playback, model adapters, trials, activation, STT, text reasoning, sessions and metrics.
+- Complete-turn orchestration: STT → LLM → selected same-language reference TTS, bounded session context, short-lived one-use WebSocket tickets, interruption invalidation, stage timing and failure reporting. Automated end-to-end contract coverage uses test-only providers; this is not proof of real cloned speech.
+- Model worker/source pins, local CPU ASR and digest-checked small Ollama LLM candidate, draft ten-sentence packs per locale, WER/CER/latency harness, human panel scorer, maintenance and deployment scripts, local Compose topology and operations documentation.
+- A useful **Telugu pilot** draft profile was created through the real browser UI. Speaker reference is explicitly pending verification. It has no consent, recordings or activated identity. No permission was fabricated and no microphone capture was performed.
+
+## Verified evidence
+- Local API/security suite: 32 passing tests before final private-evidence inspection, plus the added evidence inspection/tenant isolation case (targeted enrollment suite: 5 passing). Final CI runs the complete 33-case suite.
+- The phase 7 GitHub run passed both API and web jobs: https://github.com/koushikpranank/bharat-voice-ai/actions/runs/44569674522. The final phase's CI is linked from the repository Actions page after push.
+- Patched Vite 6.4.6 production build, TypeScript compile, Prettier checks and full frontend dependency audit pass; audit reported zero vulnerabilities at verification time.
+- Alembic upgrade and metadata drift check pass locally. `docker compose config --quiet` passes. Docker engine is stopped; container builds and live PostgreSQL/S3 integrations were not run.
+- Browser verification: authenticated connection and configured/unverified provider indicators, creation of the consent-missing Telugu draft with disabled recording, real Telugu text-preview response, desktop and small-screen layout checks. Browser artifacts: `docs/assets/studio-desktop.jpg` and `studio-mobile.jpg`.
+- Whisper base loaded on CPU and rejected silence. That is a load-path check, not speech-accuracy evidence. The first local Qwen Telugu response took about 44.7 seconds including a roughly 42-second model cold start; a later browser reply took about 9.2 seconds. These responses do not establish fluent Telugu or the desired real-time latency. No voice-quality scores were invented.
+
+## Gates still open
+1. **Model access and voice permission:** the user does not have gated AI4Bharat access or a GPU server. The user must review Hugging Face access terms themselves. No consented reference recording is available. IndicF5 has not generated actual cloned speech here.
+2. **Hardware and real model validation:** run the isolated TTS environment, choose a model/hardware combination that meets native-language and latency requirements, and benchmark cold/warm operation. The local 1.7B LLM is a development candidate and its Telugu output needs improvement/review. The 4 GB GPU is not assumed sufficient for all models.
+3. **Audio science and language quality:** full Silero/Librosa execution, calibrated speaker embeddings, multi-speaker detection, validated per-language alignment, native-speaker identity/pronunciation/naturalness panels, noise/code-switching and five-language STT/TTS acceptance remain pending. Basic RMS fallback is transparently labeled.
+4. **Real-time capabilities:** automatic VAD/turn detection, partial ASR, WebRTC/LiveKit, native streaming TTS, learned prosody, phrase-join A/B proof, real-device first-audible/barge-in timings and five concurrent live GPU sessions are not implemented or validated in this pilot.
+5. **Production operations:** cloud deployment, OIDC/MFA/reviewer lifecycle, immutable audit sink, key rotation, backup/versioned-object deletion validation, GPU queue/autoscaling, deployed OTel/Grafana dashboards, external retention scheduling, business-system integrations and legal/commercial sign-off remain required. Telephony, billing and fine-tuning remain later scope as in the guide.
+
+## Immediate next action
+Follow `docs/RUNBOOK.md` to obtain reviewed IndicF5 access and run its worker, then enroll a genuinely consenting Telugu speaker. Use the ten held-out trials and record human judgments. A text preview or synthetic test tone must never be described as a successful voice clone.
+
+## Where the decisions live
+`docs/DECISIONS.md` explains the architecture and tradeoffs. `docs/PHASES.md` records exactly what was pushed. `docs/SECURITY.md` separates implemented safeguards from production prerequisites. The original guide remains unchanged in `docs/REQUIREMENTS.md`.

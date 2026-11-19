@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-11-19T16:08:55.430574+00:00",
+  "checked_at": "2026-11-19T16:50:50.006363+00:00",
   "models": [
     {
       "name": "indicf5",
@@ -30,8 +30,8 @@
     },
     {
       "name": "llm",
-      "repository": "Qwen/Qwen3-4B",
-      "revision": "1cfa9a7208912126459214e8b04321603b3df60c",
+      "repository": "Qwen/Qwen3-1.7B",
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
       "gated": false,
       "license_reported": "apache-2.0",
       "rights_review": "pending",

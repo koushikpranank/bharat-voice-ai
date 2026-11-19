@@ -31,6 +31,7 @@ import {
 import { AudioPreview, Recorder } from "./Recorder";
 import { ReasoningPreview } from "./ReasoningPreview";
 import { TrialReviewCard } from "./TrialReviewCard";
+import { ConsentEvidence } from "./ConsentEvidence";
 
 type Page =
   | "overview"
@@ -784,6 +785,12 @@ export default function App() {
                               never implies model-quality approval.
                             </span>
                           </div>
+                          <ConsentEvidence
+                            key={voiceId}
+                            api={api}
+                            voiceId={voiceId}
+                            onError={setError}
+                          />
                           {selected.consent.status === "pending" && (
                             <form
                               onSubmit={(e) => {
