@@ -9,7 +9,6 @@ import { voiceActions } from "./voiceActions";
 type Turn = Generation & { transcript: string; reply: string };
 export function ConversationStudio({
   api,
-  token,
   voice,
   language,
   role,
@@ -18,7 +17,6 @@ export function ConversationStudio({
   onError,
 }: {
   api: Api;
-  token: string;
   voice: Voice | undefined;
   language: string;
   role: string;
@@ -141,7 +139,7 @@ export function ConversationStudio({
         </button>
       </div>
       {mode === "text" ? (
-        <ReasoningPreview token={token} language={language} onError={onError} />
+        <ReasoningPreview api={api} language={language} onError={onError} />
       ) : (
         <section className="panel conversation-panel">
           <div className="section-title">

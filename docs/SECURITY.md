@@ -1,6 +1,7 @@
 # Security, privacy and pilot boundaries
 
 ## Implemented controls
+- The local studio opens automatically through a loopback web proxy. Its credential stays on the server; browser requests carry no workspace key. Foreign host/origin and cross-site requests are denied. The direct API still enforces bearer credentials. Studio activity is attributed to its configured service actor, not a distinct signed-in person.
 - Explicit bearer service credentials map to one tenant, actor and role. Tenant is never taken from the request body. Every voice/media/session lookup checks tenant ownership; foreign-tenant IDs appear missing.
 - Internal mode requires one explicit speaker-authorization confirmation and activates usable references after audio checks. Separate reviewer verification and ten listening trials are optional gates of the `reviewed` API workflow, not the internal UI. Internal confirmation is labeled `internal-v1`, not independent verification. Revocation is committed before destructive media cleanup, and synthesis rechecks permission/profile version after inference.
 - Media and consent evidence are Fernet-encrypted before local/S3 writes. Trial expected text is also encrypted. Originals, references and generated audio use private namespaces. Playback is authenticated and rechecks consent/expiry.

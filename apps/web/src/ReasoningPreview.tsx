@@ -4,11 +4,11 @@ import { Api } from "./api";
 import { Recorder } from "./Recorder";
 
 export function ReasoningPreview({
-  token,
+  api,
   language,
   onError,
 }: {
-  token: string;
+  api: Api;
   language: string;
   onError: (error: string) => void;
 }) {
@@ -20,7 +20,6 @@ export function ReasoningPreview({
     setBusy(true);
     onError("");
     setReply("");
-    const api = new Api(token);
     try {
       let transcript = typeof input === "string" ? input : "";
       if (input instanceof Blob) {
@@ -61,7 +60,7 @@ export function ReasoningPreview({
         Type or record in the selected language. The assistant replies in text.
       </p>
       <Recorder
-        disabled={busy || !token}
+        disabled={busy}
         onError={onError}
         onAudio={(blob) => void run(blob)}
       />
@@ -82,7 +81,7 @@ export function ReasoningPreview({
             placeholder="Type a message or record a short audio clip"
           />
         </label>
-        <button className="secondary" disabled={busy || !token || !text.trim()}>
+        <button className="secondary" disabled={busy || !text.trim()}>
           {busy ? "Thinking…" : "Send message"}
         </button>
       </form>

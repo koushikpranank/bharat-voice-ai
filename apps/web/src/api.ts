@@ -58,7 +58,7 @@ async function responseError(response: Response, fallback: string) {
 }
 
 export class Api {
-  constructor(public token: string) {}
+  constructor(public token: string = "") {}
   async request<T>(
     path: string,
     method = "GET",
@@ -70,7 +70,7 @@ export class Api {
       method,
       signal,
       headers: {
-        Authorization: `Bearer ${this.token}`,
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
         ...(!form && body ? { "Content-Type": "application/json" } : {}),
       },
       body: body ? (form ? body : JSON.stringify(body)) : undefined,
@@ -82,7 +82,7 @@ export class Api {
   }
   async blob(path: string) {
     const response = await fetch(path, {
-      headers: { Authorization: `Bearer ${this.token}` },
+      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
     });
     if (!response.ok)
       throw new Error(

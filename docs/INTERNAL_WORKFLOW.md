@@ -3,7 +3,7 @@
 The default workflow is now `WORKFLOW_MODE=internal`. The studio has four sections: Voices, Playground, Assistant and Settings. Detailed consent forms, independent reviewer verification and the ten-trial activation quota are removed from this internal workflow.
 
 ## Use it
-1. Connect in **Settings** with your team credential.
+1. Open the studio. Your local workspace loads automatically; there is no credential form or Connect button.
 2. In **Voices**, create a voice with a name and a single confirmation that it is your voice or the speaker authorized internal use. Existing draft profiles show the same one-time confirmation. No evidence textarea, consent version entry or reviewer credential is needed.
 3. Record/upload a clear sample. **Transcript fills automatically** using the selected language. Check or edit the words, then click **Save voice**. The app saves the original, runs audio checks, and makes usable recordings available automatically. New recordings can be added without a separate deactivation step.
 4. Open **Playground** to generate speech. **Assistant** offers text responses or a voice conversation. The selected language is shared across these views.
@@ -16,6 +16,8 @@ Recognition shows a progress message and a retry action if it fails. You can alw
 Ready means the reference passed basic audio usability checks for internal testing. It does not imply a listener MOS score, identity verification, or commercial release approval. A same-language reference and working speech engine are still needed to synthesize speech. This machine's IndicF5 worker remains unconfigured until model access and hardware setup are completed.
 
 ## Still private
+The browser sends same-origin requests to the local web server, which adds its configured API credential privately. The credential is never returned to browser JavaScript or placed in the static build. The web server is bound to loopback and rejects foreign hosts/origins and cross-site requests. Direct API clients still need bearer credentials. This is a local single-workspace experience; shared network hosting needs an appropriate access layer.
+
 Authentication, tenant isolation, encrypted media, withdrawal/deletion, upload bounds and live permission checks remain. Internal confirmation is recorded as `internal-v1` with the confirming actor; it is not presented as independent reviewer verification. Revoked voices cannot be re-enabled by simply confirming again.
 
 ## Optional reviewed API workflow

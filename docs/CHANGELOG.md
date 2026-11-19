@@ -1,5 +1,11 @@
 # Changes after the initial pilot delivery
 
+## 19 November 2026 — Open the studio without a connection step
+
+Removed the Workspace access panel, Team credential input, Connect/Disconnect controls and initial connection screen. The studio loads voices, languages and engines automatically on page open and reload. The local web server supplies a server-only API credential; no credential is embedded in browser code, browser storage or the static bundle. Direct API authentication remains intact. Foreign-origin, cross-site and unexpected-host requests to the local proxy are denied.
+
+Verified with 20 frontend tests, production build and live automatic-access/direct-API/cross-site checks. The container web proxy has equivalent runtime credential injection; its configuration syntax is checked, while a full container runtime test remains pending the stopped Docker engine.
+
 ## 19 November 2026 — Automatic recording transcription
 
 Stopping a microphone recording or selecting an audio file now automatically transcribes it in the selected language and fills an editable Transcript field. Progress, empty-speech errors and retry are explicit. Save waits for recognition, and replacing a recording, changing voice/language or editing the text cancels/ignores stale recognition results. The original audio remains available after recognition failures, allowing manual entry. Existing local ASR is used; there is no new cloud speech dependency.

@@ -20,4 +20,4 @@ target.write_text("ENVIRONMENT=development\nWORKFLOW_MODE=internal\nDATABASE_URL
                   + f"POSTGRES_PASSWORD={secrets.token_urlsafe(32)}\n"
                   + f"MINIO_ROOT_PASSWORD={secrets.token_urlsafe(32)}\n", encoding="utf-8")
 (root / "data").mkdir(exist_ok=True)
-print("Created ignored .env. Use its admin credential in Settings; the reviewer key is optional for reviewed APIs.")
+print("Created ignored .env. The local studio opens automatically; API credentials stay on the server.")

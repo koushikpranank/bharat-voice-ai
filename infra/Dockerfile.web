@@ -5,6 +5,8 @@ RUN npm ci
 COPY apps/web ./
 RUN npm run build
 FROM nginx:1.28-alpine
-COPY infra/nginx.conf /etc/nginx/conf.d/default.conf
+COPY infra/nginx.conf /etc/bharat/studio.conf.template
+COPY infra/workspace-entrypoint.sh /docker-entrypoint.d/30-workspace.sh
+RUN apk add --no-cache jq && chmod +x /docker-entrypoint.d/30-workspace.sh
 COPY --from=build /web/dist /usr/share/nginx/html
 EXPOSE 8080

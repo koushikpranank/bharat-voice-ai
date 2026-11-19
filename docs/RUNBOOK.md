@@ -19,7 +19,9 @@ cd ../..
 
 If `.env` already exists, bootstrap intentionally refuses to replace it. On this prepared machine, the installed `uv.exe` is in `.tools/uv-bootstrap/bin/uv.exe`; no global Python installation was changed. To use that path, substitute it for `uv` above. Local generated data, secrets, model weights, virtual environments and logs are ignored by Git.
 
-Open [the studio](http://127.0.0.1:5173) and [interactive API docs](http://127.0.0.1:8000/docs). In **Settings**, paste the admin credential (the key whose role is `admin`) from the `API_KEYS` JSON in `.env`. A separate reviewer key is generated only for optional reviewed API integrations; internal use needs no reviewer login. Credentials stay in tab memory; refreshing clears them. Do not post keys in chat or GitHub. This is pilot service-key authentication, not a production user identity/liveness solution.
+Open [the studio](http://127.0.0.1:5173). Voices, languages and engines load automatically; there is no credential input, Connect button or Workspace access panel. The local web server reads the ignored root `.env` and adds the configured API credential privately. It selects the only admin entry in `API_KEYS`, or the explicitly configured server-only `STUDIO_API_KEY` when multiple admins exist. Never prefix that variable with `VITE_` or expose it in browser code. Direct [API docs](http://127.0.0.1:8000/docs) and external API clients still require bearer credentials.
+
+The automatic studio is loopback-only and rejects foreign hosts/origins and cross-site requests. Do not expose this single-workspace proxy as an unauthenticated shared network service. The current browser assistant uses HTTP turns; the prototype WebSocket API remains available directly with its authenticated one-use tickets.
 
 If the API or studio is already running, do not start another copy. The start script saves only processes it launches to `.local/processes.json`; inspect those IDs and command lines before stopping them. User-facing ports bind to loopback.
 

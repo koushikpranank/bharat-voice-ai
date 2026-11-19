@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   Headphones,
@@ -11,7 +11,7 @@ import { Api, type Capabilities, type Language, type Voice } from "./api";
 import { VoiceStudio } from "./VoiceStudio";
 import { SpeechPlayground } from "./SpeechPlayground";
 import { ConversationStudio } from "./ConversationStudio";
-import { ConnectionSettings } from "./ConnectionSettings";
+import { WorkspaceSettings } from "./WorkspaceSettings";
 import { LanguageSelect, VoiceSelect } from "./StudioFields";
 
 type Page = "voices" | "playground" | "conversation" | "settings";
@@ -43,14 +43,15 @@ const pageCopy: Record<Page, { title: string; description: string }> = {
   },
   settings: {
     title: "Workspace settings",
-    description: "Manage your connection and speech engines.",
+    description: "View your speech engines and workspace activity.",
   },
 };
 
 export default function App() {
   const [page, setPage] = useState<Page>("voices"),
-    [token, setToken] = useState(""),
     [role, setRole] = useState("");
+  const [ready, setReady] = useState(false),
+    [opening, setOpening] = useState(true);
   const [voices, setVoices] = useState<Voice[]>([]),
     [voiceId, setVoiceId] = useState(""),
     [languages, setLanguages] = useState<Language[]>(initialLanguages),
@@ -62,9 +63,8 @@ export default function App() {
   const [newName, setNewName] = useState(""),
     [authorized, setAuthorized] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null),
-    api = useMemo(() => new Api(token), [token]);
-  const connected = !!token,
-    selected = voices.find((voice) => voice.id === voiceId),
+    api = useMemo(() => new Api(), []);
+  const selected = voices.find((voice) => voice.id === voiceId),
     canEdit = ["admin", "enroller"].includes(role);
   function go(next: Page) {
     setPage(next);
@@ -87,40 +87,46 @@ export default function App() {
       setBusy(false);
     }
   }
-  async function load(credential: string) {
-    const client = new Api(credential);
-    const [profiles, locales, engines, principal] = await Promise.all([
-      client.request<Voice[]>("/v1/voices"),
-      client.request<Language[]>("/v1/languages"),
-      client.request<Capabilities>("/v1/capabilities"),
-      client.request<{ role: string }>("/v1/me"),
-    ]);
-    setVoices(profiles);
-    setLanguages(locales);
-    setCapabilities(engines);
-    setRole(principal.role);
-    setVoiceId((current) =>
-      profiles.some((voice) => voice.id === current)
-        ? current
-        : profiles[0]?.id || "",
-    );
-  }
-  async function connect(credential: string) {
-    await load(credential);
-    setToken(credential);
-    setNotice("Connected to your workspace.");
-  }
+  const load = useCallback(
+    async (signal?: AbortSignal) => {
+      const [profiles, locales, engines, principal] = await Promise.all([
+        api.request<Voice[]>("/v1/voices", "GET", undefined, signal),
+        api.request<Language[]>("/v1/languages", "GET", undefined, signal),
+        api.request<Capabilities>("/v1/capabilities", "GET", undefined, signal),
+        api.request<{ role: string }>("/v1/me", "GET", undefined, signal),
+      ]);
+      if (signal?.aborted) return;
+      setVoices(profiles);
+      setLanguages(locales);
+      setCapabilities(engines);
+      setRole(principal.role);
+      setReady(true);
+      setVoiceId((current) =>
+        profiles.some((voice) => voice.id === current)
+          ? current
+          : profiles[0]?.id || "",
+      );
+    },
+    [api],
+  );
+  useEffect(() => {
+    const controller = new AbortController();
+    void load(controller.signal)
+      .catch((failure) => {
+        if (!controller.signal.aborted)
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : "The studio could not open.",
+          );
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setOpening(false);
+      });
+    return () => controller.abort();
+  }, [load]);
   async function refresh() {
-    await load(token);
-  }
-  function disconnect() {
-    setToken("");
-    setRole("");
-    setVoices([]);
-    setVoiceId("");
-    setCapabilities(null);
-    setNotice("");
-    setError("");
+    await load();
   }
   async function createVoice() {
     if (!newName.trim() || !authorized)
@@ -181,7 +187,7 @@ export default function App() {
           <span className="workspace-marker">B</span>
           <span>
             Team workspace
-            <small>{connected ? "Connected" : "Local development"}</small>
+            <small>Internal studio</small>
           </span>
         </div>
       </aside>
@@ -193,10 +199,7 @@ export default function App() {
               {navigation.find((item) => item.id === page)?.label}
             </strong>
           </span>
-          <button className="connection-button" onClick={() => go("settings")}>
-            <span className={`connection-dot ${connected ? "on" : ""}`} />
-            {connected ? "Connected" : "Connect workspace"}
-          </button>
+          <span className="workspace-hint">Internal workspace</span>
         </header>
         <main id="main">
           <div className="page-heading">
@@ -204,7 +207,7 @@ export default function App() {
               <h1>{pageCopy[page].title}</h1>
               <p>{pageCopy[page].description}</p>
             </div>
-            {connected && canEdit && page === "voices" && (
+            {ready && canEdit && page === "voices" && (
               <button
                 className="primary"
                 onClick={() => {
@@ -230,23 +233,30 @@ export default function App() {
               {notice}
             </div>
           )}
-          {!connected && page !== "settings" ? (
+          {!ready ? (
             <section className="welcome-panel">
               <span className="welcome-icon">
                 <AudioLines size={34} aria-hidden="true" />
               </span>
-              <h2>Your voice workspace</h2>
+              <h2>{opening ? "Opening your studio…" : "Studio unavailable"}</h2>
               <p>
-                Connect once to add voices, generate speech, and use your
-                assistant.
+                {opening
+                  ? "Loading your voices and speech engines."
+                  : "Make sure the local API is running, then try again."}
               </p>
-              <button className="primary" onClick={() => go("settings")}>
-                Connect workspace
-              </button>
+              {!opening && (
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => void run(refresh)}
+                >
+                  Try again
+                </button>
+              )}
             </section>
           ) : (
             <>
-              {connected && page !== "settings" && (
+              {page !== "settings" && (
                 <div className="studio-toolbar">
                   <VoiceSelect
                     voices={voices}
@@ -299,9 +309,8 @@ export default function App() {
               )}
               {page === "conversation" && (
                 <ConversationStudio
-                  key={`${voiceId}:${language}:${token}`}
+                  key={`${voiceId}:${language}`}
                   api={api}
-                  token={token}
                   voice={selected}
                   language={language}
                   role={role}
@@ -311,14 +320,12 @@ export default function App() {
                 />
               )}
               {page === "settings" && (
-                <ConnectionSettings
-                  connected={connected}
+                <WorkspaceSettings
                   role={role}
                   capabilities={capabilities}
                   busy={busy}
                   run={run}
-                  onConnect={connect}
-                  onDisconnect={disconnect}
+                  refresh={refresh}
                   api={api}
                 />
               )}

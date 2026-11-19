@@ -60,6 +60,9 @@ services:
     build:
       context: .
       dockerfile: infra/Dockerfile.web
+    environment:
+      API_KEYS: ${API_KEYS:?Run bootstrap or configure API_KEYS}
+      STUDIO_API_KEY: ${STUDIO_API_KEY:-}
     ports: ['127.0.0.1:8080:8080']
     depends_on:
       api: {condition: service_healthy}

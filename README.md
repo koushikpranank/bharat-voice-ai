@@ -18,7 +18,7 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 
 ## Open the prepared project
 
-The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Use the ignored `.env` admin credential in Connection. Full fresh-machine setup is in the runbook. Local ASR/LLM are development candidates; real cloned TTS awaits reviewed model access and a consenting speaker.
+The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). The local workspace opens automatically; no browser credential or connection step is required. Full fresh-machine setup is in the runbook. Local ASR/LLM are development candidates; real cloned TTS awaits reviewed model access and a consenting speaker.
 
 
 The React studio and Python API are implemented in incremental phase commits. See the phase ledger for the exact evidence and remaining gates; do not treat a commit as a model-quality approval.
