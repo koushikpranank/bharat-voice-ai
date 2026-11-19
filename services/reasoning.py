@@ -38,6 +38,13 @@ class OllamaLLM:
         messages = [{"role": "system", "content": system}, *history[-12:], {"role": "user", "content": text}]
         try:
             async with httpx.AsyncClient(timeout=self.settings.model_timeout_seconds) as client:
+                if self.settings.ollama_expected_digest:
+                    registry = await client.get(self.settings.ollama_url.rstrip("/") + "/api/tags")
+                    registry.raise_for_status()
+                    actual = next((m.get("digest") for m in registry.json().get("models", [])
+                                   if m.get("name") == self.settings.ollama_model), None)
+                    if actual != self.settings.ollama_expected_digest:
+                        raise HTTPException(503, "LLM digest differs from the pinned development snapshot")
                 for _ in range(3):
                     result = await client.post(self.settings.ollama_url.rstrip("/") + "/api/chat", json={
                         "model": self.settings.ollama_model, "messages": messages, "stream": False, "think": False,

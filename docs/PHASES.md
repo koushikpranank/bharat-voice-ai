@@ -15,7 +15,7 @@ Implemented: React/Tailwind studio shell and enrollment UI, microphone/file capt
 Implemented: authenticated resident IndicF5 worker, pinned checkpoint/source settings, same-language/style reference selection, held-out trial generation, human rating records, activation gate, private expiring playback and speech playground. Seven synthesis tests passed across five locales using explicitly labeled test-only audio. Actual IndicF5 execution, voice identity and naturalness remain blocked on gated model access and a consented speaker; the worker image is not yet hardware-validated.
 
 ## Phase 4 — Speech and reasoning
-Planned: faster-whisper, Ollama, language routing, approved knowledge tools and memory.
+Implemented: CPU faster-whisper adapter with pinned local snapshot, digest-checked Ollama adapter, explicit language routing, read-only tenant knowledge tool allowlist, independent STT/text-preview endpoints, and conversation-route foundation. Eight speech/reasoning tests passed. Public development ASR and Qwen3 1.7B downloaded locally; Telugu is the first validation target. Operational smoke results are tracked separately from accuracy and native-language quality.
 
 ## Phase 5 — Conversation
 Planned: push-to-talk, event sessions, interruption and per-stage timing.

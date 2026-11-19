@@ -85,6 +85,8 @@ def create_app(settings=None, providers=None):
     app.include_router(enrollment_router)
     from apps.api.synthesis import router as synthesis_router
     app.include_router(synthesis_router)
+    from apps.api.sessions import router as sessions_router
+    app.include_router(sessions_router)
     return app
 
 

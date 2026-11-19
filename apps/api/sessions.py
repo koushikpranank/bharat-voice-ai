@@ -1,0 +1,307 @@
+import asyncio
+import secrets
+import time
+from uuid import uuid4
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Request,
+    UploadFile,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from sqlalchemy import delete, func, select, update
+
+from apps.api.contracts import SessionCreate, SynthesisRequest, TextTurn
+from apps.api.db import Conversation, Ticket
+from apps.api.enrollment import audit, check_consent, get_voice
+from apps.api.security import Principal, authenticate, digest, require_role
+from apps.api.synthesis import generate
+from packages.telemetry import timed
+from services.audio import decode, wav_bytes
+from services.language import Locale
+
+router = APIRouter(prefix="/v1")
+
+
+def get_session(db, session_id, p):
+    session = db.scalar(select(Conversation).where(Conversation.id == session_id,
+                                                  Conversation.tenant_id == p.tenant_id))
+    if not session:
+        raise HTTPException(404, "Session not found")
+    if session.status != "active" or session.expires_at < time.time():
+        raise HTTPException(410, "Session ended or expired")
+    check_consent(db, get_voice(db, session.voice_id, p, active=True))
+    return session
+
+
+def interrupt_session(request, session_id, p):
+    with request.app.state.db() as db:
+        get_session(db, session_id, p)
+        db.execute(update(Conversation).where(Conversation.id == session_id)
+                   .values(generation=Conversation.generation + 1))
+        db.commit()
+    return {"event": "interrupted", "session_id": session_id}
+
+
+async def transcribe_audio(request, audio, language):
+    from starlette.concurrency import run_in_threadpool
+    decoded, rate = await run_in_threadpool(decode, audio)
+    clean = wav_bytes(decoded.mean(axis=1), rate)
+    try:
+        return await asyncio.wait_for(request.app.state.providers.stt.transcribe(clean, language),
+                                       request.app.state.settings.model_timeout_seconds)
+    except TimeoutError:
+        raise HTTPException(504, "STT timed out") from None
+
+
+async def run_turn(request, session_id, p, text=None, language=None, audio=None):
+    start, timings = time.perf_counter(), {}
+    with request.app.state.db() as db:
+        session = get_session(db, session_id, p)
+        db.execute(update(Conversation).where(Conversation.id == session_id)
+                   .values(generation=Conversation.generation + 1))
+        db.commit()
+        db.refresh(session)
+        generation = session.generation
+        input_language, output_language = session.input_language, session.output_language
+        history, voice_id = list(session.history), session.voice_id
+    detected = language or input_language
+    if audio is not None:
+        with timed("stt", timings):
+            transcript = await transcribe_audio(request, audio, detected)
+        text, detected = transcript.text, transcript.language_code
+    if not text or not detected:
+        raise HTTPException(422, "A transcript and supported language are required")
+    target = output_language or detected
+    with timed("llm", timings):
+        try:
+            reply = await asyncio.wait_for(request.app.state.providers.llm.respond(text, target, history,
+                                                                                  p.tenant_id),
+                                           request.app.state.settings.model_timeout_seconds)
+        except TimeoutError:
+            raise HTTPException(504, "LLM timed out") from None
+    with request.app.state.db() as db:
+        if get_session(db, session_id, p).generation != generation:
+            raise HTTPException(409, "Turn cancelled")
+    result = await generate(request, p, SynthesisRequest(voice_id=voice_id, text=reply,
+                                                        language_code=target),
+                            session_id=session_id, generation=generation)
+    with request.app.state.db() as db:
+        session = get_session(db, session_id, p)
+        if session.generation != generation:
+            raise HTTPException(409, "Turn cancelled")
+        session.history = [*history[-10:], {"role": "user", "content": text},
+                           {"role": "assistant", "content": reply}]
+        audit(db, request, p, "session.turn_completed", session.id)
+        db.commit()
+    timings.update(result["timings_ms"])
+    timings["end_to_response_ready"] = round((time.perf_counter() - start) * 1000, 2)
+    return {**result, "event": "turn_completed", "transcript": text, "reply": reply,
+            "detected_input_language": detected, "requested_output_language": output_language,
+            "timings_ms": timings, "request_id": request.state.request_id,
+            "streaming_audio": False}
+
+
+@router.get("/capabilities")
+def capabilities(request: Request, p=Depends(authenticate)):
+    settings = request.app.state.settings
+    return {"stt": {"configured": settings.stt_backend == "faster-whisper", "backend": settings.stt_backend},
+            "llm": {"configured": bool(settings.ollama_model), "backend": "ollama", "model": settings.ollama_model},
+            "tts": {"configured": bool(settings.tts_worker_url and settings.tts_worker_key), "backend": "indicf5_worker",
+                    "audio_streaming": False}, "analysis": settings.analysis_backend,
+            "release_status": "unvalidated", "transport": "push_to_talk_websocket_prototype"}
+
+
+@router.post("/stt/transcribe")
+async def transcribe(request: Request, language_code: Locale | None = Form(None), file: UploadFile = File(...),
+                     p=Depends(authenticate)):
+    require_role(p, "admin", "operator", "enroller")
+    raw = await file.read(request.app.state.settings.max_upload_bytes + 1)
+    await file.close()
+    if len(raw) > request.app.state.settings.max_upload_bytes:
+        raise HTTPException(413, "Audio exceeds upload limit")
+    timings = {}
+    with timed("stt", timings):
+        transcript = await transcribe_audio(request, raw, language_code)
+    return {"text": transcript.text, "language_code": transcript.language_code,
+            "language_confidence": transcript.confidence, "partial": False, "timings_ms": timings}
+
+
+@router.post("/sessions", status_code=201)
+def create_session(body: SessionCreate, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    with request.app.state.db() as db:
+        check_consent(db, get_voice(db, body.voice_id, p, active=True))
+        count = db.scalar(select(func.count()).select_from(Conversation).where(
+            Conversation.tenant_id == p.tenant_id, Conversation.status == "active",
+            Conversation.expires_at > time.time()))
+        if count >= request.app.state.settings.max_sessions_per_tenant:
+            raise HTTPException(429, "Concurrent session quota reached")
+        session = Conversation(tenant_id=p.tenant_id, voice_id=body.voice_id, input_language=body.input_language,
+            output_language=body.output_language, expires_at=time.time() + request.app.state.settings.session_ttl_seconds)
+        db.add(session)
+        db.flush()
+        audit(db, request, p, "session.created", session.id)
+        db.commit()
+        return {"id": session.id, "expires_at": session.expires_at, "transport": "websocket_prototype"}
+
+
+@router.post("/llm/respond")
+async def text_preview(body: TextTurn, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator", "enroller")
+    timings = {}
+    with timed("llm", timings):
+        try:
+            reply = await asyncio.wait_for(request.app.state.providers.llm.respond(
+                body.text, body.language_code, [], p.tenant_id), request.app.state.settings.model_timeout_seconds)
+        except TimeoutError:
+            raise HTTPException(504, "LLM timed out") from None
+    return {"reply": reply, "language_code": body.language_code, "timings_ms": timings,
+            "synthetic_voice_generated": False}
+
+
+@router.post("/sessions/{session_id}/turn")
+async def text_turn(session_id: str, body: TextTurn, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    return await run_turn(request, session_id, p, text=body.text, language=body.language_code)
+
+
+@router.post("/sessions/{session_id}/audio")
+async def audio_turn(session_id: str, request: Request, file: UploadFile = File(...),
+                     language_code: Locale | None = Form(None), p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    raw = await file.read(request.app.state.settings.max_upload_bytes + 1)
+    await file.close()
+    if len(raw) > request.app.state.settings.max_upload_bytes:
+        raise HTTPException(413, "Audio exceeds upload limit")
+    return await run_turn(request, session_id, p, audio=raw, language=language_code)
+
+
+@router.post("/sessions/{session_id}/interrupt")
+def interrupt(session_id: str, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    return interrupt_session(request, session_id, p)
+
+
+@router.delete("/sessions/{session_id}")
+def close_session(session_id: str, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    with request.app.state.db() as db:
+        session = get_session(db, session_id, p)
+        session.status, session.history = "closed", []
+        session.generation += 1
+        db.execute(delete(Ticket).where(Ticket.session_id == session_id))
+        audit(db, request, p, "session.closed", session.id)
+        db.commit()
+    return {"status": "closed"}
+
+
+@router.post("/sessions/{session_id}/ticket")
+def issue_ticket(session_id: str, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    token = secrets.token_urlsafe(32)
+    with request.app.state.db() as db:
+        get_session(db, session_id, p)
+        db.execute(delete(Ticket).where(Ticket.expires_at < time.time()))
+        db.add(Ticket(token_hash=digest(token), session_id=session_id, actor_id=p.actor_id,
+                      expires_at=time.time() + 30))
+        db.commit()
+    return {"ticket": token, "expires_in_seconds": 30}
+
+
+@router.websocket("/sessions/{session_id}/events")
+async def events(ws: WebSocket, session_id: str, ticket: str):
+    if ws.headers.get("origin") not in ws.app.state.settings.cors_origins:
+        await ws.close(4403)
+        return
+    with ws.app.state.db() as db:
+        consumed = db.execute(delete(Ticket).where(Ticket.token_hash == digest(ticket),
+            Ticket.session_id == session_id, Ticket.expires_at > time.time()).returning(Ticket.actor_id)).first()
+        db.commit()
+        session = db.get(Conversation, session_id)
+        if not consumed or not session:
+            await ws.close(4401)
+            return
+        p = Principal(session.tenant_id, consumed[0], "operator")
+        try:
+            get_session(db, session_id, p)
+        except HTTPException:
+            await ws.close(4403)
+            return
+    await ws.accept()
+    ws.state.request_id = uuid4().hex
+    await ws.send_json({"event": "ready", "streaming_audio": False})
+    task = None
+
+    async def process(payload):
+        try:
+            if isinstance(payload, bytes):
+                result = await run_turn(ws, session_id, p, audio=payload)
+            else:
+                body = TextTurn.model_validate(payload)
+                result = await run_turn(ws, session_id, p, text=body.text, language=body.language_code)
+            await ws.send_json(result)
+        except HTTPException as exc:
+            await ws.send_json({"event": "error", "status": exc.status_code, "detail": exc.detail})
+        except asyncio.CancelledError:
+            pass
+        except Exception:
+            await ws.send_json({"event": "error", "detail": "Turn failed or event format invalid"})
+
+    try:
+        while True:
+            message = await ws.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+            if not ws.app.state.limiter.allowed(f"ws:{p.tenant_id}:{p.actor_id}"):
+                await ws.close(4429)
+                break
+            with ws.app.state.db() as db:
+                get_session(db, session_id, p)
+            if message.get("bytes") is not None:
+                raw = message["bytes"]
+                if len(raw) > ws.app.state.settings.max_upload_bytes:
+                    await ws.send_json({"event": "error", "detail": "Audio exceeds upload limit"})
+                    continue
+                payload = raw
+            else:
+                import json
+                try:
+                    if len(message.get("text", "")) > 10000:
+                        raise ValueError()
+                    payload = json.loads(message.get("text", "{}"))
+                    if not isinstance(payload, dict):
+                        raise ValueError()
+                except ValueError:
+                    await ws.send_json({"event": "error", "detail": "Invalid event JSON"})
+                    continue
+            if task and not task.done():
+                task.cancel()
+                await task
+            interrupt_session(ws, session_id, p)
+            if isinstance(payload, dict) and payload.get("event") == "interrupt":
+                await ws.send_json({"event": "interrupted"})
+            else:
+                await ws.send_json({"event": "processing"})
+                task = asyncio.create_task(process(payload))
+    except (WebSocketDisconnect, HTTPException):
+        pass
+    finally:
+        if task and not task.done():
+            task.cancel()
+            await task
+        try:
+            interrupt_session(ws, session_id, p)
+            with ws.app.state.db() as db:
+                session = db.get(Conversation, session_id)
+                if session:
+                    session.status, session.history = "closed", []
+                    db.execute(delete(Ticket).where(Ticket.session_id == session_id))
+                    db.commit()
+        except HTTPException:
+            pass
