@@ -59,3 +59,16 @@ test("empty recognition is an explicit error rather than fabricated words", asyn
   await transcriber.transcribe(audio(), "te-IN");
   assert.equal(view.status, "error"); assert.match(view.error, /No speech/); assert.equal(view.text, "");
 });
+
+test("a valid no-audio response shows actionable microphone guidance", async () => {
+  const { view, transcriber } = harness(async () => ({ text: "", status: "no_audio", message: "Choose your physical microphone and unmute it." }));
+  await transcriber.transcribe(audio(), "te-IN");
+  assert.equal(view.status, "error"); assert.equal(view.error, "Choose your physical microphone and unmute it.");
+});
+
+test("empty blobs are never sent to the transcription API", async () => {
+  let requests=0;
+  const { view, transcriber } = harness(async () => {requests++;return {text:"Unexpected"};});
+  await transcriber.transcribe(new Blob(), "te-IN");
+  assert.equal(requests,0);assert.match(view.error,/empty/);
+});

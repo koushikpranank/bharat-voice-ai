@@ -33,7 +33,11 @@ export class RecordingTranscriber {
     form.append("file", audio, "recording");
     form.append("language_code", language);
     try {
-      const result = await this.api.request<{ text: string }>(
+      if (!audio.size)
+        throw new Error(
+          "The recording is empty. Choose a microphone and record again.",
+        );
+      const result = await this.api.request<{ text: string; message?: string }>(
         "/v1/stt/transcribe",
         "POST",
         form,
@@ -41,7 +45,10 @@ export class RecordingTranscriber {
       );
       if (revision !== this.revision || controller.signal.aborted) return;
       if (typeof result.text !== "string" || !result.text.trim())
-        throw new Error("No speech was recognized. Try a clearer recording.");
+        throw new Error(
+          result.message ||
+            "No speech was recognized. Try a clearer recording.",
+        );
       this.view.text(result.text.trim());
       this.view.status("ready");
     } catch (error) {

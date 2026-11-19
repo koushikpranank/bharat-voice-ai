@@ -26,11 +26,16 @@ export function ReasoningPreview({
         const form = new FormData();
         form.append("file", input, "turn");
         form.append("language_code", language);
-        const result = await api.request<{ text: string }>(
+        const result = await api.request<{ text: string; message?: string }>(
           "/v1/stt/transcribe",
           "POST",
           form,
         );
+        if (!result.text.trim())
+          throw new Error(
+            result.message ||
+              "No speech was recognized. Check the microphone input and try again.",
+          );
         transcript = result.text;
         setText(transcript);
       }

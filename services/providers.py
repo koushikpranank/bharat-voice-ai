@@ -10,6 +10,7 @@ import soundfile as sf
 from fastapi import HTTPException
 
 from services.language import LANGUAGES
+from services.speech_input import RecognitionIssue
 
 
 @dataclass
@@ -71,7 +72,7 @@ class WhisperSTT:
             if not language and info.language_probability < .7:
                 raise HTTPException(422, "Language detection uncertain; choose a language manually")
             if not text:
-                raise HTTPException(422, "No speech recognized")
+                raise RecognitionIssue("no_speech", "The recording contains no recognizable speech. Check the input meter, speak clearly, and try again.")
             return Transcript(text, language or locale, info.language_probability)
         except ImportError:
             raise HTTPException(503, "ASR extra is not installed") from None

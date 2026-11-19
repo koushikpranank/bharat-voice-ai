@@ -24,6 +24,7 @@ from apps.api.synthesis import generate
 from packages.telemetry import timed
 from services.audio import decode, wav_bytes
 from services.language import Locale
+from services.speech_input import RecognitionIssue
 
 router = APIRouter(prefix="/v1")
 
@@ -51,6 +52,8 @@ def interrupt_session(request, session_id, p):
 async def transcribe_audio(request, audio, language):
     from starlette.concurrency import run_in_threadpool
     decoded, rate = await run_in_threadpool(decode, audio)
+    if abs(decoded).max() < 0.00001:
+        raise RecognitionIssue("no_audio", "No microphone sound was captured. Choose a physical microphone, check that it is unmuted, and record again.")
     clean = wav_bytes(decoded.mean(axis=1), rate)
     try:
         return await asyncio.wait_for(request.app.state.providers.stt.transcribe(clean, language),
@@ -136,9 +139,13 @@ async def transcribe(request: Request, language_code: Locale | None = Form(None)
         raise HTTPException(413, "Audio exceeds upload limit")
     timings = {}
     with timed("stt", timings):
-        transcript = await transcribe_audio(request, raw, language_code)
+        try:
+            transcript = await transcribe_audio(request, raw, language_code)
+        except RecognitionIssue as issue:
+            return {"text": "", "language_code": language_code, "language_confidence": 0,
+                    "partial": False, "status": issue.code, "message": issue.detail, "timings_ms": timings}
     return {"text": transcript.text, "language_code": transcript.language_code,
-            "language_confidence": transcript.confidence, "partial": False, "timings_ms": timings}
+            "language_confidence": transcript.confidence, "partial": False, "status": "transcribed", "timings_ms": timings}
 
 
 @router.post("/sessions", status_code=201)

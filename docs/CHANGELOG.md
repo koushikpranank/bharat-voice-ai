@@ -1,5 +1,11 @@
 # Changes after the initial pilot delivery
 
+## 19 November 2026 — Physical microphone selection and silence diagnostics
+
+The reported browser recording was a valid 16-second audio container whose decoded samples were all zero. The recorder now prefers a physical microphone (including the available Realtek array) over virtual streaming devices, offers an input selector and a live level meter, and rejects empty/too-short/silent captures before auto-transcription. Recording startup is guarded, chunks are collected during capture, and pending microphone requests are cleaned up on navigation. Valid audio with no signal or recognizable speech returns a normal recognition status with actionable guidance instead of HTTP 422; corrupt/invalid uploads still fail validation. Added SVG and ICO favicons.
+
+Verified with 42 API and 25 frontend tests, production build, live replay of the original silent input, favicon HTTP checks, and an isolated browser recorder test using generated audio only. The generated signal produced a playable non-silent WebM; simulated silence was blocked. No real microphone recording or user permission confirmation was performed by the agent.
+
 ## 19 November 2026 — Open the studio without a connection step
 
 Removed the Workspace access panel, Team credential input, Connect/Disconnect controls and initial connection screen. The studio loads voices, languages and engines automatically on page open and reload. The local web server supplies a server-only API credential; no credential is embedded in browser code, browser storage or the static bundle. Direct API authentication remains intact. Foreign-origin, cross-site and unexpected-host requests to the local proxy are denied.

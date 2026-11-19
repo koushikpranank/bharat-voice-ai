@@ -12,6 +12,8 @@ Export and deletion are under **Manage voice**. Audio analysis details, delivery
 
 Recognition shows a progress message and a retry action if it fails. You can always correct or type the transcript manually. Switching voice/language or starting another recording cancels the old request, so late recognition cannot overwrite a different recording or your edits. Auto-transcription uses the existing local ASR service; it does not require the voice-generation worker.
 
+Select your physical input under **Microphone** (on the development laptop: **Microphone Array (Realtek(R) Audio)**). While recording, the input meter should move. Virtual devices such as Steam Streaming Microphone may record silence. If no input is detected, stop, choose another microphone, check that it is unmuted, and record again. The app does not send fully silent captures to recognition. A valid no-audio/no-speech result is reported with guidance, not an HTTP validation error.
+
 ## What “ready” means
 Ready means the reference passed basic audio usability checks for internal testing. It does not imply a listener MOS score, identity verification, or commercial release approval. A same-language reference and working speech engine are still needed to synthesize speech. This machine's IndicF5 worker remains unconfigured until model access and hardware setup are completed.
 

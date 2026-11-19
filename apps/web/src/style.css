@@ -890,3 +890,21 @@ footer {
     scroll-behavior: auto !important;
   }
 }
+
+.microphone-control > label {
+  max-width: 460px;
+}
+.input-level {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 12px 15px;
+  margin: 12px 0;
+}
+.input-level label {
+  margin: 0 0 8px;
+}
+.input-level meter {
+  width: 100%;
+  height: 18px;
+  accent-color: var(--accent);
+}
