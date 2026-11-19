@@ -1,0 +1,86 @@
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from apps.api.db import make_database
+from apps.api.security import RateLimiter, authenticate
+from apps.api.settings import get_settings
+from packages.telemetry import REQUESTS
+from services.language import LANGUAGES
+from services.storage import MediaStore
+
+
+def create_app(settings=None, providers=None):
+    settings = settings or get_settings()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        settings.validate_runtime()
+        settings.media_root.parent.mkdir(parents=True, exist_ok=True)
+        engine, factory = make_database(settings.database_url)
+        app.state.db = factory
+        app.state.engine = engine
+        app.state.storage = MediaStore(settings)
+        app.state.settings = settings
+        app.state.providers = providers
+        app.state.limiter = RateLimiter(settings.rate_limit_per_minute, settings.redis_url)
+        yield
+        engine.dispose()
+
+    app = FastAPI(title="Bharat Voice AI", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
+                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
+                       expose_headers=["X-Request-ID"])
+
+    @app.middleware("http")
+    async def envelope(request: Request, call_next):
+        request.state.request_id = uuid.uuid4().hex
+        if request.url.path not in {"/healthz", "/livez"}:
+            key = request.headers.get("authorization", request.client.host if request.client else "unknown")
+            try:
+                if not app.state.limiter.allowed(key):
+                    return JSONResponse({"detail": "Request quota exceeded"}, status_code=429)
+            except Exception:
+                return JSONResponse({"detail": "Rate-limit service unavailable"}, status_code=503)
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request.state.request_id
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        route = request.scope.get("route")
+        REQUESTS.labels(request.method, route.path if route else "unmatched", response.status_code).inc()
+        return response
+
+    @app.get("/livez")
+    def live():
+        return {"status": "alive"}
+
+    @app.get("/healthz")
+    def health():
+        from sqlalchemy import text
+        try:
+            with app.state.db() as db:
+                db.execute(text("SELECT 1 FROM voice_profiles LIMIT 1"))
+            return {"status": "ready", "model_readiness": "see_authenticated_capabilities"}
+        except Exception:
+            return JSONResponse({"status": "not_ready", "detail": "Database/migrations unavailable"}, 503)
+
+    @app.get("/v1/me")
+    def me(principal=Depends(authenticate)):
+        return principal
+
+    @app.get("/v1/languages")
+    def languages(principal=Depends(authenticate)):
+        return [{"language_code": code, **value} for code, value in LANGUAGES.items()]
+
+    @app.get("/metrics")
+    def metrics(principal=Depends(authenticate)):
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+    return app
+
+
+app = create_app()

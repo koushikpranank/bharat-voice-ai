@@ -6,7 +6,7 @@ Each phase has a separate commit and annotated tag. `git log --oneline --decorat
 Requirements preserved, model registry, hardware inspection, metadata inventory tool, architecture decisions, and this ledger. Acceptance gate OPEN: authorized reference, model access, five-language STT/TTS, licenses and timings still require evidence.
 
 ## Phase 1 — Core
-Planned: API, language configuration, database, encrypted media, auth, migrations, provider interfaces, CI.
+Implemented: API health/auth/languages/metrics, shared SQLAlchemy metadata, Alembic bootstrap migration, encrypted local/S3 storage abstraction, role credentials, provider protocols, pinned dependencies and CI. Verified core API contracts locally (3 tests). PostgreSQL/S3 runtime validation remains pending Docker availability.
 
 ## Phase 2 — Enrollment
 Planned: recording studio, consent verification, exact transcripts, analysis, references, export/revoke/delete.

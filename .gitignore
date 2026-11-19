@@ -23,3 +23,5 @@ evaluations/private/
 *.zip
 *.log
 .local/
+*.egg-info/
+*.tsbuildinfo
