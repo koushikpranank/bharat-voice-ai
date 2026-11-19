@@ -9,7 +9,7 @@ Requirements preserved, model registry, hardware inspection, metadata inventory 
 Implemented: API health/auth/languages/metrics, shared SQLAlchemy metadata, Alembic bootstrap migration, encrypted local/S3 storage abstraction, role credentials, provider protocols, pinned dependencies and CI. Verified core API contracts locally (3 tests). PostgreSQL/S3 runtime validation remains pending Docker availability.
 
 ## Phase 2 — Enrollment
-Planned: recording studio, consent verification, exact transcripts, analysis, references, export/revoke/delete.
+Implemented: React/Tailwind studio shell and enrollment UI, microphone/file capture, explicit consent and independent review, exact transcripts, FFmpeg decode, QC, optional Silero/Librosa analysis, encrypted references, export/revoke/delete. Four enrollment/security tests passed. Basic analysis accurately labels RMS fallback and unavailable alignment/identity measurements. Real speaker enrollment remains pending.
 
 ## Phase 3 — Voice synthesis
 Planned: IndicF5 worker integration, held-out trials, QA and activation, voice playground.

@@ -80,6 +80,8 @@ def create_app(settings=None, providers=None):
     def metrics(principal=Depends(authenticate)):
         return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
+    from apps.api.enrollment import router as enrollment_router
+    app.include_router(enrollment_router)
     return app
 
 

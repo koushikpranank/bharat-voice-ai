@@ -1,0 +1,47 @@
+from pydantic import BaseModel, Field
+
+from services.language import Locale, Style
+
+
+class VoiceCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    speaker_id: str = Field(min_length=1, max_length=100)
+
+
+class ConsentCreate(BaseModel):
+    version: str = Field(pattern=r"^consent-v1$")
+    scope: str = Field(min_length=20, max_length=2000)
+    evidence: str = Field(min_length=20, max_length=4000)
+    speaker_attested: bool
+
+
+class ConsentReview(BaseModel):
+    verification_note: str = Field(min_length=20, max_length=2000)
+
+
+class SynthesisRequest(BaseModel):
+    voice_id: str
+    text: str = Field(min_length=1, max_length=1200)
+    language_code: Locale
+    style: Style = "neutral"
+
+
+class TrialReview(BaseModel):
+    naturalness: float = Field(ge=1, le=5)
+    identity_approved: bool
+    pronunciation_approved: bool
+
+
+class SessionCreate(BaseModel):
+    voice_id: str
+    input_language: Locale | None = None
+    output_language: Locale | None = None
+
+
+class TextTurn(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    language_code: Locale
+
+
+class VoiceUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
