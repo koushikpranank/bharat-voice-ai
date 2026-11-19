@@ -1,0 +1,25 @@
+# Engineering decisions
+
+## ADR 001 — Separate implementation and release evidence
+The supplied guide is the requirements baseline, not evidence that a model works. Build software increments with automated contract tests; leave Phase 0 and later model/quality gates blocked until measured on authorized recordings. No fabricated audio, scores, latency claims, or language readiness.
+
+## ADR 002 — FastAPI modular monolith, independent inference workers
+Python matches the audio ecosystem. Keep enrollment, language, prosody, and orchestration modules separate without premature microservice overhead. Warm TTS workers expose an authenticated HTTP contract; expensive inference is not loaded in the gateway. The development laptop has an RTX 3050 with 4 GB VRAM; concurrent residency of all models is not established.
+
+## ADR 003 — SQLite locally, PostgreSQL in Compose
+Use SQLAlchemy with the same schema, explicit Alembic migrations, and tenant predicates on every asset query. SQLite enables local verification while Docker Desktop is stopped. PostgreSQL is the deployment path; production forbids SQLite.
+
+## ADR 004 — Application-encrypted media
+Encrypt media before filesystem or S3 storage with a server-held Fernet key. Original recordings and generated media have separate records. Serve through authenticated API reads with live consent checks; never expose bucket keys as public URLs. This trades direct CDN playback for immediate revocation in the pilot.
+
+## ADR 005 — Explicit consent and independent review
+Speaker attestation and reviewer verification are separate actions. Ten human-reviewed held-out trials per reference language precede activation. Tests inject providers; the application never substitutes tones or browser voices for an unavailable registered voice.
+
+## ADR 006 — Push-to-talk and interruptible prototype first
+WebSocket events coordinate complete utterances and cancellation. They do not imply model-level streaming or production WebRTC support. Cancellation stops delivery and browser playback; a non-preemptible model may finish on its worker. LiveKit/WebRTC remains gated on pilot evidence.
+
+## ADR 007 — Conservative normalization
+Unicode NFC and whitespace cleanup are safe initial transforms. Preserve names, numbers, and mixed English rather than guessing pronunciations. Locale-specific pronunciation rules need reviewed golden packs; no language-wide speed rules.
+
+## ADR 008 — No automatic checkpoint execution
+IndicF5 uses upstream custom model code. The worker requires an exact revision and an explicit remote-code review setting. Model licenses, dependencies, data provenance, voice rights, and terms require separate review before commercial release.

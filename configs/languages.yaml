@@ -1,0 +1,6 @@
+languages:
+  hi-IN: {name: Hindi, native: हिन्दी, code: hi, script: Devanagari, readiness: unvalidated}
+  te-IN: {name: Telugu, native: తెలుగు, code: te, script: Telugu, readiness: unvalidated}
+  ta-IN: {name: Tamil, native: தமிழ், code: ta, script: Tamil, readiness: unvalidated}
+  kn-IN: {name: Kannada, native: ಕನ್ನಡ, code: kn, script: Kannada, readiness: unvalidated}
+  ml-IN: {name: Malayalam, native: മലയാളം, code: ml, script: Malayalam, readiness: unvalidated}

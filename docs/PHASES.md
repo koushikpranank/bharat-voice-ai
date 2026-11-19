@@ -1,0 +1,30 @@
+# Phase delivery ledger
+
+Each phase has a separate commit and annotated tag. `git log --oneline --decorate` shows what was committed; `git ls-remote --tags origin` confirms what reached GitHub. Tags mark implementation snapshots, not acceptance of model or release gates.
+
+## Phase 0 — Feasibility baseline
+Requirements preserved, model registry, hardware inspection, metadata inventory tool, architecture decisions, and this ledger. Acceptance gate OPEN: authorized reference, model access, five-language STT/TTS, licenses and timings still require evidence.
+
+## Phase 1 — Core
+Planned: API, language configuration, database, encrypted media, auth, migrations, provider interfaces, CI.
+
+## Phase 2 — Enrollment
+Planned: recording studio, consent verification, exact transcripts, analysis, references, export/revoke/delete.
+
+## Phase 3 — Voice synthesis
+Planned: IndicF5 worker integration, held-out trials, QA and activation, voice playground.
+
+## Phase 4 — Speech and reasoning
+Planned: faster-whisper, Ollama, language routing, approved knowledge tools and memory.
+
+## Phase 5 — Conversation
+Planned: push-to-talk, event sessions, interruption and per-stage timing.
+
+## Phase 6 — Quality tooling
+Planned: conservative normalization, reference styles, per-language evaluation and benchmark reports.
+
+## Phase 7 — Pilot operations
+Planned: quotas, rate limits, revocation race checks, Compose, monitoring, runbook and security tests.
+
+## Phase 8 — Release decision
+Planned: automated verification evidence and honest readiness report. Native-speaker panels, identity, MOS, pronunciation, real latency and five-session GPU stress results remain required before release.

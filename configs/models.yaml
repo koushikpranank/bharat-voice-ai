@@ -1,0 +1,28 @@
+# Exact revisions are resolved by scripts/model_inventory.py; unreviewed models cannot be released.
+models:
+  indicf5:
+    repository: ai4bharat/IndicF5
+    role: tts
+    license_reported: MIT
+    rights_review: pending
+    revision: null
+    access: gated
+    output_sample_rate: 24000
+    capabilities: [reference_audio, exact_reference_transcript, full_utterance]
+    unverified: [streaming, cross_language_identity, precise_pitch_control]
+  indicconformer:
+    repository: ai4bharat/indic-conformer-600m-multilingual
+    role: stt_candidate
+    license_reported: pending_checkpoint_review
+    rights_review: pending
+    revision: null
+  faster_whisper:
+    repository: Systran/faster-whisper-base
+    role: stt_cpu_baseline
+    rights_review: pending
+    revision: null
+  llm:
+    repository: Qwen/Qwen3-4B
+    role: ollama_candidate
+    rights_review: pending
+    revision: null
