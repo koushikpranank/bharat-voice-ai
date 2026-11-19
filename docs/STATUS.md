@@ -1,5 +1,7 @@
 # Delivery status — 19 November 2026
 
+**Workflow update:** the current browser studio is simplified for internal use. Independent reviewer verification and the ten-trial activation requirement are replaced by one speaker-authorization confirmation and automatic audio checks. Draft exports work without that confirmation. See `docs/INTERNAL_WORKFLOW.md`; historical phase descriptions below document the original reviewed implementation. Model access/hardware and real speech-quality limitations remain unchanged.
+
 ## Current decision
 **Development pilot delivered. Commercial release and real cloned-voice end-to-end acceptance are NOT approved.** Implementation snapshots exist for phases 0–8, but the guide's evidence-based exit gates are not passed merely by writing code.
 

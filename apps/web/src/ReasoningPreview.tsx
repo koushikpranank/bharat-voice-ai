@@ -54,12 +54,11 @@ export function ReasoningPreview({
     <section className="panel preview-panel">
       <div className="panel-title">
         <MessageSquareText size={22} aria-hidden="true" />
-        <h2>Try speech & text first</h2>
-        <span className="badge">No voice clone used</span>
+        <h2>Ask a question</h2>
+        <span className="badge">Text reply</span>
       </div>
       <p>
-        Test recognition and a single-turn reply before your voice is activated.
-        Uses the input language selected below. This preview produces text only.
+        Type or record in the selected language. The assistant replies in text.
       </p>
       <Recorder
         disabled={busy || !token}
@@ -73,7 +72,7 @@ export function ReasoningPreview({
         }}
       >
         <label>
-          Preview message
+          Message
           <textarea
             lang={language}
             maxLength={1200}
@@ -84,7 +83,7 @@ export function ReasoningPreview({
           />
         </label>
         <button className="secondary" disabled={busy || !token || !text.trim()}>
-          {busy ? "Processing…" : "Get text reply"}
+          {busy ? "Thinking…" : "Send message"}
         </button>
       </form>
       {reply && (
@@ -92,7 +91,7 @@ export function ReasoningPreview({
           <small>SYNTHETIC ASSISTANT · TEXT PREVIEW</small>
           <p lang={language}>{reply}</p>
           <span className="muted">
-            LLM {elapsed} ms · language quality unvalidated
+            {(Number(elapsed) / 1000).toFixed(1)} seconds
           </span>
         </div>
       )}

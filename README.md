@@ -1,5 +1,7 @@
 # Bharat Voice AI
 
+**Current experience:** a simplified internal team studio. See [the internal workflow](docs/INTERNAL_WORKFLOW.md): one speaker-authorization confirmation, save-and-check recording, then try the voice. Independent reviewer approval and the ten-trial activation quota are not required in internal mode.
+
 Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, Telugu, Tamil, Kannada, and Malayalam**.
 
 **Status: development pilot.** Application implementation and model quality are tracked separately. Real cloned speech requires an authorized recording, reviewed model access, a running TTS worker, ASR, and an LLM. No language or voice is commercially approved yet.
@@ -18,6 +20,5 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 
 The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). Use the ignored `.env` admin credential in Connection. Full fresh-machine setup is in the runbook. Local ASR/LLM are development candidates; real cloned TTS awaits reviewed model access and a consenting speaker.
 
-![Verified local studio](docs/assets/studio-desktop.jpg)
 
 The React studio and Python API are implemented in incremental phase commits. See the phase ledger for the exact evidence and remaining gates; do not treat a commit as a model-quality approval.

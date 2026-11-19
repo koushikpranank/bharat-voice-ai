@@ -543,6 +543,63 @@
         }
       }
     },
+    "/v1/voices/{voice_id}/permission": {
+      "post": {
+        "summary": "Internal Permission",
+        "operationId": "internal_permission_v1_voices__voice_id__permission_post",
+        "parameters": [
+          {
+            "name": "voice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Voice Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InternalPermission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/voices/{voice_id}/recordings": {
       "post": {
         "summary": "Upload",
@@ -1861,6 +1918,19 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "InternalPermission": {
+        "properties": {
+          "speaker_authorized": {
+            "type": "boolean",
+            "title": "Speaker Authorized"
+          }
+        },
+        "type": "object",
+        "required": [
+          "speaker_authorized"
+        ],
+        "title": "InternalPermission"
       },
       "SessionCreate": {
         "properties": {

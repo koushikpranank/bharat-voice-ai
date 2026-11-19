@@ -40,6 +40,12 @@ export type Generation = {
   model_version: string;
   timings_ms: Record<string, number>;
 };
+export type Capabilities = {
+  workflow_mode: "internal" | "reviewed";
+  stt: { configured: boolean; backend: string };
+  llm: { configured: boolean; model: string };
+  tts: { configured: boolean };
+};
 
 async function responseError(response: Response, fallback: string) {
   try {

@@ -110,7 +110,8 @@ async def run_turn(request, session_id, p, text=None, language=None, audio=None)
 @router.get("/capabilities")
 def capabilities(request: Request, p=Depends(authenticate)):
     settings = request.app.state.settings
-    return {"stt": {"configured": settings.stt_backend == "faster-whisper", "backend": settings.stt_backend},
+    return {"workflow_mode": settings.workflow_mode,
+            "stt": {"configured": settings.stt_backend == "faster-whisper", "backend": settings.stt_backend},
             "llm": {"configured": bool(settings.ollama_model), "backend": "ollama", "model": settings.ollama_model},
             "tts": {"configured": bool(settings.tts_worker_url and settings.tts_worker_key), "backend": "indicf5_worker",
                     "audio_streaming": False}, "analysis": settings.analysis_backend,

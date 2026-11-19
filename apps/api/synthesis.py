@@ -104,7 +104,8 @@ def review_trial(voice_id: str, trial_id: str, body: TrialReview, request: Reque
 
 @router.post("/voices/{voice_id}/approve")
 def approve(voice_id: str, request: Request, p=Depends(authenticate)):
-    require_role(p, "reviewer")
+    internal = request.app.state.settings.workflow_mode == "internal"
+    require_role(p, *(["admin", "enroller"] if internal else ["reviewer"]))
     with request.app.state.db() as db:
         voice = get_voice(db, voice_id, p)
         check_consent(db, voice)
@@ -113,6 +114,11 @@ def approve(voice_id: str, request: Request, p=Depends(authenticate)):
         languages = {r.language_code for r in records}
         if not languages:
             raise HTTPException(409, "No approved references")
+        if internal:
+            voice.status, voice.version = "active", voice.version + 1
+            audit(db, request, p, "voice.enabled_for_internal_use", voice.id)
+            db.commit()
+            return profile(db, voice)
         for language, style in {(r.language_code, r.style) for r in records}:
             chosen, _ = plan(db, voice_id, language, style, "Reference selection validation")
             approved_trials = db.scalars(select(Trial).where(Trial.voice_id == voice_id,

@@ -19,7 +19,7 @@ cd ../..
 
 If `.env` already exists, bootstrap intentionally refuses to replace it. On this prepared machine, the installed `uv.exe` is in `.tools/uv-bootstrap/bin/uv.exe`; no global Python installation was changed. To use that path, substitute it for `uv` above. Local generated data, secrets, model weights, virtual environments and logs are ignored by Git.
 
-Open [the studio](http://127.0.0.1:5173) and [interactive API docs](http://127.0.0.1:8000/docs). In **Connection**, paste the admin credential (the key whose role is `admin`) from the `API_KEYS` JSON in `.env`. A separate reviewer key is generated for role separation. Credentials stay in tab memory; refreshing clears them. Do not post keys in chat or GitHub. This is pilot service-key authentication, not a production user identity/liveness solution.
+Open [the studio](http://127.0.0.1:5173) and [interactive API docs](http://127.0.0.1:8000/docs). In **Settings**, paste the admin credential (the key whose role is `admin`) from the `API_KEYS` JSON in `.env`. A separate reviewer key is generated only for optional reviewed API integrations; internal use needs no reviewer login. Credentials stay in tab memory; refreshing clears them. Do not post keys in chat or GitHub. This is pilot service-key authentication, not a production user identity/liveness solution.
 
 If the API or studio is already running, do not start another copy. The start script saves only processes it launches to `.local/processes.json`; inspect those IDs and command lines before stopping them. User-facing ports bind to loopback.
 
@@ -32,7 +32,7 @@ Ollama must already be installed and serving on `127.0.0.1:11434`. `start.ps1 -W
 .\.venv\Scripts\python.exe scripts/smoke_local.py
 ```
 
-Restart the API after changing `.env`. The configured ASR snapshot is immutable; the Ollama model digest is checked before requests. Configuration indicators do not probe models. Text preview in **Conversation** supports recognition → text reasoning without claiming voice cloning. The small local LLM is an evaluation candidate, not a release recommendation.
+Restart the API after changing `.env`. The configured ASR snapshot is immutable; the Ollama model digest is checked before requests. Configuration indicators do not probe models. The text assistant in **Assistant** supports recognition → text reasoning without claiming voice cloning. The small local LLM is an evaluation candidate, not a release recommendation.
 
 ## Unlocking IndicF5 (requires the user)
 1. Sign in to Hugging Face, open [IndicF5](https://huggingface.co/ai4bharat/IndicF5), and review/accept its access conditions yourself. Create an appropriately scoped read token and keep it only in worker environment/secret storage as `HF_TOKEN`.
@@ -48,14 +48,12 @@ Set worker environment `INDICF5_REVISION` to the checkpoint above, `ALLOW_REVIEW
 
 Set API `TTS_WORKER_URL` and matching `TTS_WORKER_KEY`, then restart. The API sends same-language references and exact transcripts. It will not switch to an unrelated voice if the worker fails. Cancellation discards delivery but does not preempt an already-running non-streaming model kernel.
 
-## Enroll and validate Telugu first
-1. Create a voice profile with an internal speaker reference.
-2. Capture the actual speaker's permission with scope, retention and withdrawal terms; submit real verification evidence. The application cannot establish identity from a typed statement.
-3. Have an independent reviewer inspect the evidence, then verify consent. Change to the reviewer credential under Connection, then back to the enroller/admin as needed.
-4. Record clean Telugu reference audio, preferably 8–15 seconds, confirm every word of its transcript, upload and run analysis. Master WAV preserves acquisition sample rate/channels; mono reference is separate. Basic RMS fallback does not prove speech, speaker identity, or liveness. Install the `analysis` extra and set `ANALYSIS_BACKEND=full` for Silero/Librosa; validate those outputs per language.
-5. Generate ten distinct held-out trial sentences per selected reference/style in the playground. Draft packs live in `evaluations/packs.json`; native review is still required. Listen and score each trial honestly with the reviewer credential. Activation requires ≥4.3 naturalness plus accepted pronunciation and identity for each selected reference. This is initial screening, not the full blind release panel.
-6. Activate, synthesize an unseen sentence, then start a push-to-talk session. Playback has explicit controls. Starting a microphone turn or pressing Interrupt stops local playback and invalidates pending output. Browser-confirmed barge-in latency is not yet measured.
-7. Revoke consent to deny further use and purge current originals/generated audio. Delete removes profile personal fields and consent evidence. Export before withdrawing if the speaker requests a copy. Already downloaded audio cannot be recalled.
+## Internal studio: record, save and try
+The default is `WORKFLOW_MODE=internal`. Read [the short internal workflow](INTERNAL_WORKFLOW.md). Create a voice with a name and one speaker-authorization confirmation, add a clear recording plus exact words, and click **Save voice**. The studio uploads and checks the audio, then makes usable references available without a separate reviewer or ten-trial quota. Existing drafts use the same inline confirmation. Export/delete are under **Manage voice**; technical details stay collapsed.
+
+Use **Playground** for speech and **Assistant** for text or voice conversations. The speech worker must actually be connected; changing the workflow does not install or validate IndicF5. Private access, encryption, reference-language checks and withdrawal/deletion continue to apply.
+
+`WORKFLOW_MODE=reviewed` preserves the original independent verification and ten-trial gates through the API for separate deployments that require them. The current simplified browser UI targets internal mode. Native-speaker quality panels remain evaluation work, not an everyday enrollment screen.
 
 ## Benchmarking and human panels
 Copy the sample JSONL manifest into an ignored `evaluations/private/` directory and replace all placeholders with permissioned cases. The sample marks permission false intentionally. Set `BHARAT_API_KEY` via the process environment, never as a CLI flag:

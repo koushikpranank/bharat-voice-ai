@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,6 +8,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
     environment: str = "development"
+    workflow_mode: Literal["internal", "reviewed"] = "internal"
     database_url: str = "sqlite:///./data/bharat.db"
     media_root: Path = Path("data/media")
     media_key: str = ""

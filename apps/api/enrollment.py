@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from fastapi.responses import Response
 from sqlalchemy import delete, func, select
 
-from apps.api.contracts import ConsentCreate, ConsentReview, VoiceCreate, VoiceUpdate
+from apps.api.contracts import ConsentCreate, ConsentReview, InternalPermission, VoiceCreate, VoiceUpdate
 from apps.api.db import (
     Audit,
     Consent,
@@ -170,6 +170,35 @@ def consent_evidence(voice_id: str, request: Request, p=Depends(authenticate)):
         return result
 
 
+@router.post("/voices/{voice_id}/permission")
+def internal_permission(voice_id: str, body: InternalPermission, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "enroller")
+    if request.app.state.settings.workflow_mode != "internal":
+        raise HTTPException(409, "This workspace uses the reviewed enrollment workflow")
+    if not body.speaker_authorized:
+        raise HTTPException(422, "Confirm that the speaker authorized internal voice use")
+    with request.app.state.db() as db:
+        voice = get_voice(db, voice_id, p)
+        consent = db.scalar(select(Consent).where(Consent.voice_id == voice_id))
+        if voice.status == "revoked" or (consent and consent.revoked_at):
+            raise HTTPException(409, "Create a new voice after permission has been withdrawn")
+        if consent and consent.verified_at:
+            return profile(db, voice)
+        now = time.time()
+        if not consent:
+            consent = Consent(voice_id=voice_id, version="internal-v1",
+                scope="Internal team voice generation until permission is withdrawn.",
+                evidence=request.app.state.storage.cipher.encrypt(
+                    b"Authenticated team member confirmed speaker authorization for internal use.").decode(),
+                attested_by=p.actor_id)
+            db.add(consent)
+        consent.version, consent.verified_by, consent.verified_at = "internal-v1", p.actor_id, now
+        voice.status, voice.version = "enrolling", voice.version + 1
+        audit(db, request, p, "voice.internal_permission_confirmed", voice_id)
+        db.commit()
+        return profile(db, voice)
+
+
 @router.post("/voices/{voice_id}/recordings", status_code=201)
 async def upload(voice_id: str, request: Request, language_code: Locale = Form(...),
                  style: Style = Form("neutral"), transcript: str = Form(..., min_length=1, max_length=4000),
@@ -194,7 +223,7 @@ async def upload(voice_id: str, request: Request, language_code: Locale = Form(.
         tenant_write_lock(db, p.tenant_id)
         voice = get_voice(db, voice_id, p)
         check_consent(db, voice)
-        if voice.status == "active":
+        if voice.status == "active" and request.app.state.settings.workflow_mode != "internal":
             raise HTTPException(409, "Deactivate the voice before changing its references")
         if db.scalar(select(func.count()).select_from(Recording).where(Recording.voice_id == voice_id)) >= 100:
             raise HTTPException(429, "Recording quota reached")
@@ -204,6 +233,8 @@ async def upload(voice_id: str, request: Request, language_code: Locale = Form(.
                            transcript=transcript, transcript_verified=True, master_key=master_key,
                            reference_key=ref_key, sample_rate=rate, duration_ms=round(len(audio) / rate * 1000))
         db.add(record)
+        if request.app.state.settings.workflow_mode == "internal":
+            voice.status = "enrolling"
         voice.version += 1
         audit(db, request, p, "recording.created", recording_id)
         db.commit()
@@ -216,7 +247,7 @@ def analyze_voice(voice_id: str, request: Request, p=Depends(authenticate)):
     with request.app.state.db() as db:
         voice = get_voice(db, voice_id, p)
         check_consent(db, voice)
-        if voice.status == "active":
+        if voice.status == "active" and request.app.state.settings.workflow_mode != "internal":
             raise HTTPException(409, "Deactivate before reanalysis")
         records = db.scalars(select(Recording).where(Recording.voice_id == voice.id)).all()
         if not records:
@@ -226,6 +257,8 @@ def analyze_voice(voice_id: str, request: Request, p=Depends(authenticate)):
             record.features = analyze(audio, rate, request.app.state.settings.analysis_backend)
             record.qc_status = "rejected" if record.features["rejection_reasons"] else "approved"
         voice.version += 1
+        if request.app.state.settings.workflow_mode == "internal":
+            voice.status = "active" if any(r.qc_status == "approved" for r in records) else "enrolling"
         audit(db, request, p, "voice.analyzed", voice.id)
         db.commit()
         return profile(db, voice)
@@ -247,12 +280,14 @@ def export_voice(voice_id: str, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "enroller")
     with request.app.state.db() as db:
         voice = get_voice(db, voice_id, p)
-        check_consent(db, voice)
+        if request.app.state.settings.workflow_mode != "internal":
+            check_consent(db, voice)
         consent = db.scalar(select(Consent).where(Consent.voice_id == voice.id))
         result = io.BytesIO()
         with zipfile.ZipFile(result, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("profile.json", json.dumps(profile(db, voice), ensure_ascii=False, indent=2))
-            archive.writestr("consent.json", json.dumps({"version": consent.version, "scope": consent.scope,
+            if consent:
+                archive.writestr("consent.json", json.dumps({"version": consent.version, "scope": consent.scope,
                 "evidence": request.app.state.storage.cipher.decrypt(consent.evidence.encode()).decode(),
                 "granted_at": consent.granted_at, "verified_at": consent.verified_at}, indent=2))
             for record in db.scalars(select(Recording).where(Recording.voice_id == voice.id)):

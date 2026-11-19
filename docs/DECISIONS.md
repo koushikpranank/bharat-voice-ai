@@ -29,3 +29,6 @@ The user selected Telugu first and confirmed no gated model access or GPU server
 
 ## ADR 010 — Archived MinIO is a development fixture only
 The original prebuilt MinIO image lookup failed. The official source now states the community repository is archived/unmaintained and source-only. Compose therefore uses an immutable historical source build only for isolated local S3 compatibility testing. It is not the recommended production store. A maintained private S3-compatible service, current security review and applicable license review are mandatory before deployment. No legacy storage image is presented as production-ready.
+
+## ADR 011 — Internal workflow replaces the multi-stage reviewer experience
+The user requested a cleaner, less restricted internal-only tool. Default to internal mode, with one speaker-authorization confirmation, automatic audio checks/activation and exports available for drafts. Remove the separate reviewer credential requirement and ten-trial quota from this path. Keep explicit user confirmation (never auto-approve existing speakers), private access, encryption and withdrawal/deletion. The reviewed API workflow remains opt-in for integrations; it does not dictate the internal studio UX. Audio usability and commercial voice-quality validation remain separate concepts.

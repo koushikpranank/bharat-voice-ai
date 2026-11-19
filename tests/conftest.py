@@ -41,7 +41,7 @@ class TestTTS:
 
 @pytest.fixture
 def client(tmp_path):
-    settings = Settings(_env_file=None, database_url=f"sqlite:///{tmp_path / 'test.db'}",
+    settings = Settings(_env_file=None, workflow_mode="reviewed", database_url=f"sqlite:///{tmp_path / 'test.db'}",
         media_root=tmp_path / "media", media_key=Fernet.generate_key().decode(),
         api_keys={"owner": {"tenant_id": "a", "actor_id": "alice", "role": "admin"},
                   "review": {"tenant_id": "a", "actor_id": "ravi", "role": "reviewer"},

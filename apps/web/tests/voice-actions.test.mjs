@@ -70,3 +70,17 @@ test("non-JSON failures retain a useful download error", async () => {
     await assert.rejects(new Api("test").blob("/v1/media/test"), /Audio or export unavailable/);
   } finally { globalThis.fetch = previous; }
 });
+
+test("internal drafts can export while voice use needs one speaker confirmation", () => {
+  const voice = { ...profile, status: "draft", consent: { status: "missing" }, recordings: [] };
+  const result = voiceActions({ ...options, voice, internal: true });
+  assert.equal(result.exportReason, null);
+  assert.match(result.synthesisReason, /Confirm speaker permission once/);
+  assert.doesNotMatch(result.synthesisReason, /reviewer/);
+});
+
+test("internal saved voices need no listening-trial quota", () => {
+  const result = voiceActions({ ...options, voice: { ...profile, status: "active" }, internal: true });
+  assert.equal(result.synthesisReason, null);
+  assert.equal(result.trialReason, null);
+});

@@ -45,3 +45,7 @@ class TextTurn(BaseModel):
 
 class VoiceUpdate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
+
+
+class InternalPermission(BaseModel):
+    speaker_authorized: bool

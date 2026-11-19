@@ -1,0 +1,20 @@
+# Internal team studio
+
+The default workflow is now `WORKFLOW_MODE=internal`. The studio has four sections: Voices, Playground, Assistant and Settings. Detailed consent forms, independent reviewer verification and the ten-trial activation quota are removed from this internal workflow.
+
+## Use it
+1. Connect in **Settings** with your team credential.
+2. In **Voices**, create a voice with a name and a single confirmation that it is your voice or the speaker authorized internal use. Existing draft profiles show the same one-time confirmation. No evidence textarea, consent version entry or reviewer credential is needed.
+3. Record/upload a clear sample, type its exact words and click **Save voice**. The app saves the original, runs audio checks, and makes usable recordings available automatically. New recordings can be added without a separate deactivation step.
+4. Open **Playground** to generate speech. **Assistant** offers text responses or a voice conversation. The selected language is shared across these views.
+
+Export and deletion are under **Manage voice**. Audio analysis details, delivery options and workspace activity are expandable rather than always visible. Existing recordings and permission evidence are preserved; no user permissions were auto-confirmed during the update.
+
+## What “ready” means
+Ready means the reference passed basic audio usability checks for internal testing. It does not imply a listener MOS score, identity verification, or commercial release approval. A same-language reference and working speech engine are still needed to synthesize speech. This machine's IndicF5 worker remains unconfigured until model access and hardware setup are completed.
+
+## Still private
+Authentication, tenant isolation, encrypted media, withdrawal/deletion, upload bounds and live permission checks remain. Internal confirmation is recorded as `internal-v1` with the confirming actor; it is not presented as independent reviewer verification. Revoked voices cannot be re-enabled by simply confirming again.
+
+## Optional reviewed API workflow
+`WORKFLOW_MODE=reviewed` preserves the original review and ten-trial gates for API integrations that need them. The simplified browser studio is designed for internal mode. Legacy records are not deleted when switching modes. Use a separate deployment for a reviewed workflow, and reassess release requirements before offering the product outside the internal team.
