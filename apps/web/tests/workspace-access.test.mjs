@@ -58,3 +58,15 @@ test("standard speech errors preserve setup guidance", async () => {
     await assert.rejects(new Api().blob("/v1/tts/standard", "POST", { text: "నమస్కారం" }), /not installed/);
   } finally { globalThis.fetch = previous; }
 });
+
+test("delivery selection sends the unchanged text and explicit style", async () => {
+  const previous = globalThis.fetch;
+  const text = "నమస్కారం. మీకు ఎలా సహాయం చేయగలను?";
+  globalThis.fetch = async (path, options) => {
+    assert.deepEqual(JSON.parse(options.body), { text, language_code: "te-IN", delivery: "calm" });
+    return new Response("test audio");
+  };
+  try {
+    await new Api().blob("/v1/tts/standard", "POST", { text, language_code: "te-IN", delivery: "calm" });
+  } finally { globalThis.fetch = previous; }
+});

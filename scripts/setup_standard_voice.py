@@ -47,6 +47,8 @@ def download(client, url, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--restart-api", action="store_true", help="Restart only this project's local API after setup")
+    parser.add_argument("--voice", choices=["padmavathi", "venkatesh"], default="padmavathi",
+                        help="Choose the original or lower-register standard Telugu voice")
     args = parser.parse_args()
     if not (root / ".env").exists():
         raise SystemExit("Run scripts/bootstrap.py first")
@@ -58,13 +60,15 @@ def main():
         subprocess.run([uv, "pip", "install", "--python", sys.executable, "-r",
                         str(root / "services/standard_voice/requirements.txt")], check=True)
         importlib.invalidate_caches()
-    model = yaml.safe_load((root / "configs/models.yaml").read_text(encoding="utf-8"))["models"]["standard_telugu"]
+    key = "standard_telugu_lower" if args.voice == "venkatesh" else "standard_telugu"
+    model = yaml.safe_load((root / "configs/models.yaml").read_text(encoding="utf-8"))["models"][key]
     target = root / "data/models/piper-te"
     target.mkdir(parents=True, exist_ok=True)
     with httpx.Client(follow_redirects=True, timeout=120) as client:
         for filename in (model["filename"], model["filename"] + ".json", "MODEL_CARD"):
             url = f'https://huggingface.co/{model["repository"]}/resolve/{model["revision"]}/{model["directory"]}/{filename}'
-            download(client, url, target / filename)
+            destination = f"MODEL_CARD.{args.voice}.md" if filename == "MODEL_CARD" else filename
+            download(client, url, target / destination)
     path = target / model["filename"]
     config = json.loads(Path(str(path) + ".json").read_text(encoding="utf-8"))
     if config.get("espeak", {}).get("voice") != "te":
@@ -82,7 +86,7 @@ def main():
         raise SystemExit("Speech smoke check failed; configuration was not enabled")
     set_key(str(root / ".env"), "STANDARD_VOICE_MODEL_PATH", str(path))
     print(f"Standard Telugu voice installed. Local audio check: {len(samples) / rate:.1f} seconds at {rate} Hz.")
-    print("Voice: Padmavathi (standard voice, not your recorded voice). Audio and text stay local.")
+    print(f"Voice: {args.voice.title()} (standard voice, not your recorded voice). Audio and text stay local.")
     if args.restart_api:
         if sys.platform != "win32":
             raise SystemExit("Setup completed. Restart the API with your platform's service manager.")

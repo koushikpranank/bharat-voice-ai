@@ -1,0 +1,5 @@
+# Optional, local-only measurement/report tools; not required by the speech API.
+praat-parselmouth==0.4.7
+scipy==1.15.3
+matplotlib==3.10.8
+pyloudnorm==0.1.1

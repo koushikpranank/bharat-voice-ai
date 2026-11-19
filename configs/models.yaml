@@ -37,3 +37,11 @@ models:
     filename: te_IN-padmavathi-medium.onnx
     license_reported: CC-BY-4.0_dataset
     rights_review: pending_voice_checkpoint_review
+  standard_telugu_lower:
+    repository: rhasspy/piper-voices
+    role: lower_register_standard_voice_not_cloning
+    revision: 7a6c333ec560f0e688371adc2fbb7bbe105028c6
+    directory: te/te_IN/venkatesh/medium
+    filename: te_IN-venkatesh-medium.onnx
+    license_reported: CC-BY-4.0_dataset
+    rights_review: pending_voice_checkpoint_review

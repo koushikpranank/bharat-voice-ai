@@ -33,6 +33,7 @@ export function SpeechPlayground({
 }) {
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
+    [delivery, setDelivery] = useState("calm"),
     [mode, setMode] = useState<"standard" | "cloned">(
       language === "te-IN" ? "standard" : "cloned",
     ),
@@ -65,6 +66,7 @@ export function SpeechPlayground({
         await api.blob("/v1/tts/standard", "POST", {
           text,
           language_code: language,
+          delivery,
         }),
       );
       return;
@@ -106,7 +108,9 @@ export function SpeechPlayground({
           </label>
           {standard && (
             <p className="muted">
-              Uses Padmavathi, a built-in Telugu voice. No recording is needed.
+              Uses{" "}
+              {capabilities?.standard_tts?.label || "a built-in Telugu voice"}.
+              No recording is needed.
             </p>
           )}
           <label>
@@ -120,7 +124,26 @@ export function SpeechPlayground({
               maxLength={1200}
             />
           </label>
-          {!standard && (
+          {standard ? (
+            <details>
+              <summary>Delivery options</summary>
+              <label>
+                Speaking style
+                <select
+                  value={delivery}
+                  onChange={(event) => setDelivery(event.target.value)}
+                  disabled={busy}
+                >
+                  <option value="calm">Calm — softer, measured pace</option>
+                  <option value="natural">Natural — original delivery</option>
+                </select>
+              </label>
+              <p className="muted">
+                Calm adds breathing space between sentences. It preserves your
+                words.
+              </p>
+            </details>
+          ) : (
             <details>
               <summary>Delivery options</summary>
               <label>
@@ -190,7 +213,7 @@ export function SpeechPlayground({
             </button>
             <p className="muted">
               {standard
-                ? "Standard voice · Padmavathi · తెలుగు"
+                ? `Standard voice · ${capabilities?.standard_tts?.label || "తెలుగు"}`
                 : "Generated from your recorded voice"}
             </p>
             {result && (

@@ -73,9 +73,10 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
         raise HTTPException(503, "Standard Telugu voice is not installed")
     # No voice ID, speaker recording, permission record or cloning worker is used.
     # Return transient audio directly instead of attaching it to someone's voice.
-    speech = await provider.synthesize(body.text, body.language_code)
+    speech = await provider.synthesize(body.text, body.language_code, delivery=body.delivery)
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
+        "X-Delivery-Profile": body.delivery,
         "Content-Disposition": 'inline; filename="standard-telugu.wav"',
     })
 

@@ -121,7 +121,8 @@ def capabilities(request: Request, p=Depends(authenticate)):
             "tts": {"configured": bool(settings.tts_worker_url and settings.tts_worker_key), "backend": "indicf5_worker",
                     "audio_streaming": False}, "analysis": settings.analysis_backend,
             "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
-                             "languages": ["te-IN"], "label": "Padmavathi · Telugu", "voice_cloning": False},
+                             "languages": ["te-IN"], "label": getattr(standard, "label", "Standard Telugu voice"),
+                             "delivery_profiles": ["calm", "natural"], "default_delivery": "calm", "voice_cloning": False},
             "release_status": "unvalidated", "transport": "push_to_talk_websocket_prototype"}
 
 

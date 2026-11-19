@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 from services.language import Locale, Style
@@ -29,6 +31,7 @@ class SynthesisRequest(BaseModel):
 class StandardSpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale
+    delivery: Literal["calm", "natural"] = "calm"
 
 
 class TrialReview(BaseModel):

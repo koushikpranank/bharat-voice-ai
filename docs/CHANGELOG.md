@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Measured comparison and calmer standard speech
+
+Added local acoustic comparison tooling for pitch, digital loudness, spectral balance, energy-defined quiet intervals and VAD intervals, with private JSON and scientific plots. Used speaker-confirmed words for matched-text comparisons instead of trusting uncertain automatic language detection. Private recordings, individual measurements and listening candidates remain ignored.
+
+Standard speech now offers Calm (default) and Natural delivery, with checkpoint-specific pace settings, softer output, short edge fades and sentence-boundary breathing room without duplicating existing quiet. The development machine selects the public lower-register Venkatesh checkpoint; the original Padmavathi voice can be selected through setup. Settings/capabilities report the actual configured voice. This improves delivery controls without claiming emotion detection or speaker cloning. See [decisions and reproducible analysis](VOICE_DELIVERY.md).
+
+Validation: 71 API tests, 31 frontend tests, production build, Python lint and formatting checks pass. A real request through the running studio returned the lower-register checkpoint with `X-Delivery-Profile: calm`. Private acoustic artifacts are explicitly ignored by Git.
+
 ## 20 November 2026 — Local standard Telugu speech
 
 Added a separate standard-voice mode in Playground using CPU Piper and the public Padmavathi Telugu checkpoint. Standard speech needs no speaker profile, recording or IndicF5 worker. The authenticated API returns a transient, downloadable WAV without assigning it to a recorded voice. Settings now distinguish standard speech from voice cloning, and a one-command installer downloads the pinned model, runs an audio smoke check, configures the local path and optionally restarts the API. The user ran this installer successfully; a live studio-proxy request returned real 22,050 Hz audio. See [setup, behavior and attribution](STANDARD_TELUGU_VOICE.md). Voice cloning and the existing cloned-voice assistant path still require their own engine.

@@ -1,5 +1,4 @@
 import io
-import wave
 from types import SimpleNamespace
 
 import pytest
@@ -15,8 +14,8 @@ def test_standard_speech_needs_no_voice_profile_or_reference(client):
     class StandardFixture:
         configured = True
 
-        async def synthesize(self, text, language):
-            calls.append((text, language))
+        async def synthesize(self, text, language, *, delivery="calm"):
+            calls.append((text, language, delivery))
             return Speech(audio_fixture(.5), 24000, "TEST_STANDARD_FIXTURE_NOT_SPEECH")
     client.app.state.providers.standard_tts = StandardFixture()
     result = client.post("/v1/tts/standard", json={"text": "నమస్కారం", "language_code": "te-IN"})
@@ -24,7 +23,12 @@ def test_standard_speech_needs_no_voice_profile_or_reference(client):
     assert result.headers["content-type"] == "audio/wav"
     assert result.headers["x-voice-mode"] == "standard"
     assert result.content.startswith(b"RIFF")
-    assert calls == [("నమస్కారం", "te-IN")]
+    assert calls == [("నమస్కారం", "te-IN", "calm")]
+    assert result.headers["x-delivery-profile"] == "calm"
+    natural = client.post("/v1/tts/standard", json={"text": "నమస్కారం", "language_code": "te-IN", "delivery": "natural"})
+    assert natural.status_code == 200
+    assert natural.headers["x-delivery-profile"] == "natural"
+    assert calls[-1] == ("నమస్కారం", "te-IN", "natural")
     assert client.get("/v1/voices").json() == []
     capability = client.get("/v1/capabilities").json()
     assert capability["standard_tts"]["configured"] is True
@@ -57,18 +61,32 @@ async def test_standard_voice_rejects_blank_text():
         await provider.synthesize("   ", "te-IN")
 
 
-def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypatch):
+@pytest.mark.parametrize(("voice_name", "length_scale"), [("padmavathi", 1.10), ("venkatesh", 1.55)])
+def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypatch, voice_name, length_scale):
     # Audio fixtures verify the adapter only; real model inference is a separate smoke check.
+    import sys
+
+    import soundfile as sf
+
     raw = audio_fixture(.5)
     class PiperFixture:
-        def synthesize_wav(self, text, target):
-            with wave.open(io.BytesIO(raw), "rb") as source:
-                target.setparams(source.getparams())
-                target.writeframes(source.readframes(source.getnframes()))
-    provider = StandardTeluguVoice(SimpleNamespace(standard_voice_model_path=""))
+        def synthesize(self, text, *, syn_config):
+            assert text == "నమస్కారం"
+            assert syn_config.length_scale == length_scale
+            assert syn_config.volume == .55
+            samples, rate = sf.read(io.BytesIO(raw))
+            yield SimpleNamespace(sample_rate=rate, audio_float_array=samples)
+    monkeypatch.setitem(sys.modules, "piper", SimpleNamespace(PiperVoice=None, SynthesisConfig=lambda **kw: SimpleNamespace(**kw)))
+    provider = StandardTeluguVoice(SimpleNamespace(standard_voice_model_path=f"te_IN-{voice_name}-medium.onnx"))
     monkeypatch.setattr(StandardTeluguVoice, "configured", property(lambda self: True))
     provider.voice = PiperFixture()
     speech = provider._synthesize("నమస్కారం")
     assert speech.sample_rate == 24000
     assert speech.audio.startswith(b"RIFF")
-    assert "padmavathi" in speech.model_version
+    assert voice_name in speech.model_version
+    assert speech.model_version.endswith("/calm")
+
+
+def test_standard_delivery_options_are_validated(client):
+    payload = {"text": "నమస్కారం", "language_code": "te-IN", "delivery": "guess_my_emotion"}
+    assert client.post("/v1/tts/standard", json=payload).status_code == 422
