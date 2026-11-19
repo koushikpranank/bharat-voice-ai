@@ -45,6 +45,12 @@ export type Capabilities = {
   stt: { configured: boolean; backend: string };
   llm: { configured: boolean; model: string };
   tts: { configured: boolean };
+  standard_tts?: {
+    configured: boolean;
+    languages: string[];
+    label: string;
+    voice_cloning: false;
+  };
 };
 
 async function responseError(response: Response, fallback: string) {
@@ -80,9 +86,14 @@ export class Api {
     }
     return response.json();
   }
-  async blob(path: string) {
+  async blob(path: string, method = "GET", body?: unknown) {
     const response = await fetch(path, {
-      headers: this.token ? { Authorization: `Bearer ${this.token}` } : {},
+      method,
+      headers: {
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        ...(body ? { "Content-Type": "application/json" } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
     });
     if (!response.ok)
       throw new Error(

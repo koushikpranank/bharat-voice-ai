@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Download, Volume2 } from "lucide-react";
 import { Api, type Capabilities, type Generation, type Voice } from "./api";
 import { AudioPreview } from "./Recorder";
-import { downloadFile, type RunAction } from "./StudioFields";
+import { downloadBlob, type RunAction } from "./StudioFields";
 import { voiceActions } from "./voiceActions";
 
 const samples: Record<string, string> = {
@@ -33,9 +33,12 @@ export function SpeechPlayground({
 }) {
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
+    [mode, setMode] = useState<"standard" | "cloned">(
+      language === "te-IN" ? "standard" : "cloned",
+    ),
     [audio, setAudio] = useState<Blob | null>(null),
     [result, setResult] = useState<Generation | null>(null);
-  const reason = voiceActions({
+  const cloneReason = voiceActions({
     voice,
     role,
     language,
@@ -43,8 +46,29 @@ export function SpeechPlayground({
     ttsConfigured: capabilities?.tts.configured ?? false,
     internal: true,
   }).synthesisReason;
+  const standard = mode === "standard";
+  const reason = standard
+    ? language !== "te-IN"
+      ? "The standard voice supports Telugu. Choose Telugu above."
+      : !["admin", "operator"].includes(role)
+        ? "Your workspace role cannot generate speech."
+        : !capabilities?.standard_tts?.configured
+          ? "Install the local standard voice once from Settings."
+          : null
+    : cloneReason;
   async function generate() {
     if (reason) throw new Error(reason);
+    setAudio(null);
+    setResult(null);
+    if (standard) {
+      setAudio(
+        await api.blob("/v1/tts/standard", "POST", {
+          text,
+          language_code: language,
+        }),
+      );
+      return;
+    }
     const generated = await api.request<Generation>(
       "/v1/tts/synthesize",
       "POST",
@@ -56,13 +80,35 @@ export function SpeechPlayground({
   return (
     <div className="studio-grid">
       <section className="panel">
-        <h2>What should your voice say?</h2>
+        <h2>
+          {standard ? "Generate Telugu speech" : "What should your voice say?"}
+        </h2>
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void run(generate);
           }}
         >
+          <label>
+            Voice type
+            <select
+              value={mode}
+              onChange={(event) => {
+                setMode(event.target.value as "standard" | "cloned");
+                setAudio(null);
+                setResult(null);
+              }}
+              disabled={busy}
+            >
+              <option value="standard">Standard Telugu voice</option>
+              <option value="cloned">My recorded voice</option>
+            </select>
+          </label>
+          {standard && (
+            <p className="muted">
+              Uses Padmavathi, a built-in Telugu voice. No recording is needed.
+            </p>
+          )}
           <label>
             Text to speak
             <textarea
@@ -74,27 +120,29 @@ export function SpeechPlayground({
               maxLength={1200}
             />
           </label>
-          <details>
-            <summary>Delivery options</summary>
-            <label>
-              Reference style
-              <select
-                value={style}
-                onChange={(event) => setStyle(event.target.value)}
-              >
-                {[
-                  "neutral",
-                  "calm",
-                  "friendly",
-                  "empathetic",
-                  "questioning",
-                  "informative",
-                ].map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-              </select>
-            </label>
-          </details>
+          {!standard && (
+            <details>
+              <summary>Delivery options</summary>
+              <label>
+                Reference style
+                <select
+                  value={style}
+                  onChange={(event) => setStyle(event.target.value)}
+                >
+                  {[
+                    "neutral",
+                    "calm",
+                    "friendly",
+                    "empathetic",
+                    "questioning",
+                    "informative",
+                  ].map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+                </select>
+              </label>
+            </details>
+          )}
           <div className="button-row">
             <button
               className="primary"
@@ -111,7 +159,9 @@ export function SpeechPlayground({
             </p>
           )}
         </form>
-        {!capabilities?.tts.configured && (
+        {(standard
+          ? !capabilities?.standard_tts?.configured
+          : !capabilities?.tts.configured) && (
           <button className="text-button" onClick={onSettings}>
             Set up the speech engine
           </button>
@@ -120,24 +170,36 @@ export function SpeechPlayground({
       <section className="panel">
         <h2>Listen</h2>
         <AudioPreview blob={audio} />
-        {result ? (
+        {audio ? (
           <>
             <button
               className="secondary"
               onClick={() =>
                 void run(() =>
-                  downloadFile(api, result.audio_url, "speech.wav"),
+                  Promise.resolve(
+                    downloadBlob(
+                      audio,
+                      standard ? "standard-telugu.wav" : "speech.wav",
+                    ),
+                  ),
                 )
               }
             >
               <Download size={16} aria-hidden="true" />
               Download audio
             </button>
-            <details>
-              <summary>Generation details</summary>
-              <p>{result.model_version}</p>
-              <p>{result.timings_ms.tts} ms</p>
-            </details>
+            <p className="muted">
+              {standard
+                ? "Standard voice · Padmavathi · తెలుగు"
+                : "Generated from your recorded voice"}
+            </p>
+            {result && (
+              <details>
+                <summary>Generation details</summary>
+                <p>{result.model_version}</p>
+                <p>{result.timings_ms.tts} ms</p>
+              </details>
+            )}
           </>
         ) : (
           <div className="recording-empty">

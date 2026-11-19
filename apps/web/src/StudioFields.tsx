@@ -51,8 +51,10 @@ export async function downloadFile(
   path: string,
   name: string,
 ) {
-  const blob = await api.blob(path),
-    url = URL.createObjectURL(blob);
+  downloadBlob(await api.blob(path), name);
+}
+export function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

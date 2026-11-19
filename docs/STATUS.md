@@ -1,5 +1,7 @@
 # Delivery status — 19 November 2026
 
+**20 November update:** standard Telugu speech is now available independently of IndicF5 through Playground's **Standard Telugu voice** mode. The local Piper checkpoint generated a real smoke WAV, and its API returned downloadable audio through the studio proxy. This is a standard voice, not a clone of the user's recording; the cloned-voice acceptance gate below remains open. Recognition now uses a larger public multilingual model and preserves source-language text, with real Telugu output checked but exact word accuracy still unvalidated. See [standard speech](STANDARD_TELUGU_VOICE.md), [transcription](TRANSCRIPTION.md) and the current [change log](CHANGELOG.md); historical phase evidence below predates these fixes.
+
 **Workflow update:** the current browser studio is simplified for internal use. Independent reviewer verification and the ten-trial activation requirement are replaced by one speaker-authorization confirmation and automatic audio checks. Draft exports work without that confirmation. See `docs/INTERNAL_WORKFLOW.md`; historical phase descriptions below document the original reviewed implementation. Model access/hardware and real speech-quality limitations remain unchanged.
 
 ## Current decision

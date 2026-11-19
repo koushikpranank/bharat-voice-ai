@@ -2,13 +2,15 @@
 import json
 from pathlib import Path
 
+import yaml
 from dotenv import set_key
 
 root = Path(__file__).resolve().parents[1]
 env = root / ".env"
 if not env.exists():
     raise SystemExit("Run scripts/bootstrap.py first")
-snapshot = root / "data/models/whisper-base"
+asr = yaml.safe_load((root / "configs/models.yaml").read_text(encoding="utf-8"))["models"]["faster_whisper"]
+snapshot = root / "data/models" / asr["local_directory"]
 if not (snapshot / "model.bin").exists():
     raise SystemExit("Run scripts/setup_models.py --asr first")
 manifest = root / "evaluations/local-llm.json"

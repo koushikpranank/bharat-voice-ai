@@ -35,6 +35,7 @@ export function VoiceStudio({
     [audio, setAudio] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<Blob | null>(null),
     [transcript, setTranscript] = useState(""),
+    [spellingHints, setSpellingHints] = useState(""),
     [style, setStyle] = useState("neutral");
   const [transcriptionStatus, setTranscriptionStatus] =
     useState<TranscriptionStatus>("idle");
@@ -145,8 +146,8 @@ export function VoiceStudio({
           </div>
         ) : (
           <p className="muted">
-            Record 8–15 seconds in the selected language. A quiet room works
-            best.
+            Record 8–15 seconds in the selected language. Transcription keeps
+            the spoken language without translation.
           </p>
         )}
         <Recorder
@@ -161,7 +162,7 @@ export function VoiceStudio({
           }}
           onAudio={(blob) => {
             setAudio(blob);
-            void transcriber.transcribe(blob, language);
+            void transcriber.transcribe(blob, language, spellingHints);
           }}
         />
         <AudioPreview blob={audio} />
@@ -202,7 +203,7 @@ export function VoiceStudio({
             {transcribing
               ? "Transcribing your recording…"
               : transcriptionStatus === "ready"
-                ? "Transcript ready. Check the words and make any corrections before saving."
+                ? "Original-language transcript ready. Check names and words before saving."
                 : transcriptionStatus === "error"
                   ? "You can retry transcription or type the words manually."
                   : "Text fills in automatically after recording or uploading. You can correct it before saving."}
@@ -212,18 +213,37 @@ export function VoiceStudio({
               {transcriptionError}
             </p>
           )}
-          {transcriptionStatus === "error" && audio && (
+          {audio && (
             <button
               type="button"
               className="text-button"
               disabled={busy || transcribing}
-              onClick={() => void transcriber.transcribe(audio, language)}
+              onClick={() =>
+                void transcriber.transcribe(audio, language, spellingHints)
+              }
             >
-              Retry transcription
+              {transcriptionStatus === "error"
+                ? "Retry transcription"
+                : "Transcribe again"}
             </button>
           )}
           <details>
             <summary>Recording options</summary>
+            <label>
+              Words and names (optional)
+              <input
+                value={spellingHints}
+                onChange={(event) => setSpellingHints(event.target.value)}
+                disabled={transcribing}
+                maxLength={500}
+                placeholder="Correct spellings of names or technical terms"
+                aria-describedby="spelling-hints-help"
+              />
+            </label>
+            <p className="muted" id="spelling-hints-help">
+              Use the original script. These guide recognition; they do not
+              replace spoken words. Add hints, then choose Transcribe again.
+            </p>
             <label>
               Delivery style
               <select

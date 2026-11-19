@@ -1,0 +1,2 @@
+# Optional local CPU speech runtime; upstream code is GPL-3.0-or-later.
+piper-tts==1.8.0

@@ -11,6 +11,7 @@ from fastapi import HTTPException
 
 from services.language import LANGUAGES
 from services.speech_input import RecognitionIssue
+from services.whisper_decoder import FullContextDecoder
 
 
 @dataclass
@@ -28,7 +29,7 @@ class Speech:
 
 
 class STT(Protocol):
-    async def transcribe(self, audio: bytes, language: str | None) -> Transcript: ...
+    async def transcribe(self, audio: bytes, language: str | None, *, spelling_hints: str | None = None) -> Transcript: ...
 
 
 class LLM(Protocol):
@@ -40,7 +41,7 @@ class TTS(Protocol):
 
 
 class UnavailableSTT:
-    async def transcribe(self, audio, language):
+    async def transcribe(self, audio, language, *, spelling_hints=None):
         raise HTTPException(503, "STT unavailable: configure a pinned faster-whisper snapshot")
 
 
@@ -50,21 +51,32 @@ class WhisperSTT:
         self.model = None
         self.lock = asyncio.Lock()
 
-    async def transcribe(self, audio, language):
+    async def transcribe(self, audio, language, *, spelling_hints=None):
         async with self.lock:
-            return await asyncio.to_thread(self._transcribe, audio, language)
+            return await asyncio.to_thread(self._transcribe, audio, language, spelling_hints)
 
-    def _transcribe(self, audio, language):
+    def _transcribe(self, audio, language, spelling_hints=None):
         try:
-            from faster_whisper import WhisperModel
             if self.model is None:
+                from faster_whisper import WhisperModel
                 path = Path(self.settings.whisper_model_path)
                 if not self.settings.whisper_model_path or not path.is_dir():
                     raise HTTPException(503, "ASR requires an existing pinned local checkpoint directory")
                 self.model = WhisperModel(str(path), device=self.settings.whisper_device,
                                           compute_type=self.settings.whisper_compute_type, local_files_only=True)
-            segments, info = self.model.transcribe(io.BytesIO(audio), language=language[:2] if language else None,
-                                                   vad_filter=True, beam_size=3)
+                self.model.model = FullContextDecoder(self.model.model, self.model.max_length)
+            if not self.model.model.is_multilingual:
+                raise HTTPException(503, "ASR requires a multilingual checkpoint; English-only checkpoints are not supported")
+            # Keep the chosen source language: auto-detection can mistake an English
+            # greeting for the language of the whole recording. Never ask for translation
+            # or pass recognition through an LLM, transliterator or spelling replacement.
+            segments, info = self.model.transcribe(
+                io.BytesIO(audio), language=language[:2] if language else None,
+                task="transcribe", multilingual=False, vad_filter=True, beam_size=5,
+                temperature=0.0, condition_on_previous_text=False,
+                chunk_length=15,
+                hotwords=spelling_hints.strip() if spelling_hints else None,
+            )
             text = " ".join(s.text.strip() for s in segments).strip()
             locale = next((key for key, value in LANGUAGES.items() if value["code"] == info.language), None)
             if not locale:
@@ -106,6 +118,8 @@ class WorkerTTS:
 class Providers:
     def __init__(self, settings):
         from services.reasoning import OllamaLLM
+        from services.standard_voice.piper import StandardTeluguVoice
         self.stt = WhisperSTT(settings) if settings.stt_backend == "faster-whisper" else UnavailableSTT()
         self.tts = WorkerTTS(settings)
+        self.standard_tts = StandardTeluguVoice(settings)
         self.llm = OllamaLLM(settings)

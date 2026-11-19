@@ -1,7 +1,9 @@
 # Setup and operation
 
 ## What runs today
-The local React studio and FastAPI API run independently of cloned TTS. The workspace has Python 3.11, CPU faster-whisper base, and an Ollama Qwen3 1.7B development candidate. Telugu is the user's first validation language. Model installation is not language-quality approval. See `evaluations/local-smoke.json` for the actual cold-start observation.
+The local React studio and FastAPI API run independently of cloned TTS. The workspace has Python 3.11, CPU faster-whisper large-v3-turbo, and an Ollama Qwen3 1.7B development candidate. Telugu is the user's first validation language. Model installation is not language-quality approval. `evaluations/local-smoke.json` records the earlier base-model cold-start observation, not an accuracy score for the upgraded recognizer.
+
+For Telugu speech without IndicF5, use [Standard Telugu voice](STANDARD_TELUGU_VOICE.md). Its small public Piper model runs locally on CPU and is installed on this machine. It is an explicitly labeled standard voice, not a clone. The cloned-voice worker instructions below apply only to recorded-voice synthesis.
 
 ## Windows local setup
 From the project root, use Python 3.11 (3.10 is reserved for the isolated upstream IndicF5 image):
@@ -26,7 +28,7 @@ The automatic studio is loopback-only and rejects foreign hosts/origins and cros
 If the API or studio is already running, do not start another copy. The start script saves only processes it launches to `.local/processes.json`; inspect those IDs and command lines before stopping them. User-facing ports bind to loopback.
 
 ## Optional public local models
-Ollama must already be installed and serving on `127.0.0.1:11434`. `start.ps1 -WithOllama` stores models under `data/models/ollama`. Public baseline downloads total approximately 1.6 GB:
+Ollama must already be installed and serving on `127.0.0.1:11434`. `start.ps1 -WithOllama` stores models under `data/models/ollama`. The ASR checkpoint download is approximately 1.62 GB; the optional LLM is a separate download:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/setup_models.py --asr --llm
@@ -35,6 +37,8 @@ Ollama must already be installed and serving on `127.0.0.1:11434`. `start.ps1 -W
 ```
 
 Restart the API after changing `.env`. The configured ASR snapshot is immutable; the Ollama model digest is checked before requests. Configuration indicators do not probe models. The text assistant in **Assistant** supports recognition → text reasoning without claiming voice cloning. The small local LLM is an evaluation candidate, not a release recommendation.
+
+For recognition behavior, exact model pins, spelling hints and troubleshooting English output, see [Original-language transcription](TRANSCRIPTION.md). Existing installations must run setup and configuration again to move from the old base checkpoint; no gated access or cloud speech credential is required.
 
 ## Unlocking IndicF5 (requires the user)
 1. Sign in to Hugging Face, open [IndicF5](https://huggingface.co/ai4bharat/IndicF5), and review/accept its access conditions yourself. Create an appropriately scoped read token and keep it only in worker environment/secret storage as `HF_TOKEN`.

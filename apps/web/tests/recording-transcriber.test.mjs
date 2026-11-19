@@ -72,3 +72,28 @@ test("empty blobs are never sent to the transcription API", async () => {
   await transcriber.transcribe(new Blob(), "te-IN");
   assert.equal(requests,0);assert.match(view.error,/empty/);
 });
+
+test("native script, mixed English, repetitions and punctuation are not rewritten", async () => {
+  const spoken = "హలో! హాయ్! నేను నేను కౌశిక్. ఇది మా voice-cloning app. ధన్యవాదాలు!";
+  const { view, transcriber } = harness(async () => ({ text: spoken }));
+  await transcriber.transcribe(audio(), "te-IN");
+  assert.equal(view.text, spoken);
+});
+
+test("optional spelling hints are sent as hints without an English translation request", async () => {
+  const { view, transcriber } = harness(async (path, method, body) => {
+    assert.equal(body.get("spelling_hints"), "కౌశిక్, Bharat Voice");
+    assert.equal(body.get("task"), null);
+    return { text: "నమస్కారం" };
+  });
+  await transcriber.transcribe(audio(), "te-IN", "  కౌశిక్, Bharat Voice  ");
+  assert.equal(view.text, "నమస్కారం");
+});
+
+test("blank spelling hints are omitted", async () => {
+  const { transcriber } = harness(async (path, method, body) => {
+    assert.equal(body.has("spelling_hints"), false);
+    return { text: "నమస్కారం" };
+  });
+  await transcriber.transcribe(audio(), "te-IN", "   ");
+});

@@ -21,7 +21,7 @@ export class RecordingTranscriber {
     this.controller = null;
   }
 
-  async transcribe(audio: Blob, language: string) {
+  async transcribe(audio: Blob, language: string, spellingHints = "") {
     this.cancel();
     const revision = this.revision,
       controller = new AbortController();
@@ -32,6 +32,8 @@ export class RecordingTranscriber {
     const form = new FormData();
     form.append("file", audio, "recording");
     form.append("language_code", language);
+    if (spellingHints.trim())
+      form.append("spelling_hints", spellingHints.trim());
     try {
       if (!audio.size)
         throw new Error(

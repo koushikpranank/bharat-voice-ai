@@ -18,13 +18,22 @@ models:
     rights_review: pending
     revision: 2a77d305038dfc502fd9464e7d028b90381976cb
   faster_whisper:
-    repository: Systran/faster-whisper-base
-    role: stt_cpu_baseline
+    repository: mobiuslabsgmbh/faster-whisper-large-v3-turbo
+    role: stt_multilingual_transcription
+    local_directory: whisper-large-v3-turbo
     rights_review: pending
-    revision: ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66
+    revision: 0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf
   llm:
     repository: Qwen/Qwen3-1.7B
     role: ollama_candidate
     rights_review: pending
     revision: null
     development_tag: qwen3:1.7b
+  standard_telugu:
+    repository: rhasspy/piper-voices
+    role: standard_voice_not_cloning
+    revision: 7a6c333ec560f0e688371adc2fbb7bbe105028c6
+    directory: te/te_IN/padmavathi/medium
+    filename: te_IN-padmavathi-medium.onnx
+    license_reported: CC-BY-4.0_dataset
+    rights_review: pending_voice_checkpoint_review

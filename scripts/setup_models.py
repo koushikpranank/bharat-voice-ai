@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 import httpx
+import yaml
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -14,9 +15,10 @@ args = parser.parse_args()
 if args.asr:
     os.environ["HF_HUB_DISABLE_XET"] = "1"
     from huggingface_hub import snapshot_download
-    target = root / "data/models/whisper-base"
-    snapshot_download("Systran/faster-whisper-base", revision="ebe41f70d5b6dfa9166e2c581c45c9c0cfc57b66",
-                      local_dir=target, allow_patterns=["model.bin", "config.json", "tokenizer.json", "vocabulary.*"])
+    model = yaml.safe_load((root / "configs/models.yaml").read_text(encoding="utf-8"))["models"]["faster_whisper"]
+    target = root / "data/models" / model["local_directory"]
+    snapshot_download(model["repository"], revision=model["revision"], local_dir=target,
+                      allow_patterns=["model.bin", "config.json", "preprocessor_config.json", "tokenizer.json", "vocabulary.*"])
     print(f"ASR snapshot saved: {target}", flush=True)
 if args.llm:
     with httpx.Client(timeout=900) as client:

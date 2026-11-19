@@ -49,14 +49,15 @@ def interrupt_session(request, session_id, p):
     return {"event": "interrupted", "session_id": session_id}
 
 
-async def transcribe_audio(request, audio, language):
+async def transcribe_audio(request, audio, language, spelling_hints=None):
     from starlette.concurrency import run_in_threadpool
     decoded, rate = await run_in_threadpool(decode, audio)
     if abs(decoded).max() < 0.00001:
         raise RecognitionIssue("no_audio", "No microphone sound was captured. Choose a physical microphone, check that it is unmuted, and record again.")
     clean = wav_bytes(decoded.mean(axis=1), rate)
     try:
-        return await asyncio.wait_for(request.app.state.providers.stt.transcribe(clean, language),
+        options = {"spelling_hints": spelling_hints} if spelling_hints else {}
+        return await asyncio.wait_for(request.app.state.providers.stt.transcribe(clean, language, **options),
                                        request.app.state.settings.model_timeout_seconds)
     except TimeoutError:
         raise HTTPException(504, "STT timed out") from None
@@ -113,11 +114,14 @@ async def run_turn(request, session_id, p, text=None, language=None, audio=None)
 @router.get("/capabilities")
 def capabilities(request: Request, p=Depends(authenticate)):
     settings = request.app.state.settings
+    standard = getattr(request.app.state.providers, "standard_tts", None)
     return {"workflow_mode": settings.workflow_mode,
             "stt": {"configured": settings.stt_backend == "faster-whisper", "backend": settings.stt_backend},
             "llm": {"configured": bool(settings.ollama_model), "backend": "ollama", "model": settings.ollama_model},
             "tts": {"configured": bool(settings.tts_worker_url and settings.tts_worker_key), "backend": "indicf5_worker",
                     "audio_streaming": False}, "analysis": settings.analysis_backend,
+            "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
+                             "languages": ["te-IN"], "label": "Padmavathi · Telugu", "voice_cloning": False},
             "release_status": "unvalidated", "transport": "push_to_talk_websocket_prototype"}
 
 
@@ -131,6 +135,7 @@ def evaluation_pack(language_code: Locale, p=Depends(authenticate)):
 
 @router.post("/stt/transcribe")
 async def transcribe(request: Request, language_code: Locale | None = Form(None), file: UploadFile = File(...),
+                     spelling_hints: str | None = Form(None, max_length=500),
                      p=Depends(authenticate)):
     require_role(p, "admin", "operator", "enroller")
     raw = await file.read(request.app.state.settings.max_upload_bytes + 1)
@@ -140,7 +145,7 @@ async def transcribe(request: Request, language_code: Locale | None = Form(None)
     timings = {}
     with timed("stt", timings):
         try:
-            transcript = await transcribe_audio(request, raw, language_code)
+            transcript = await transcribe_audio(request, raw, language_code, spelling_hints)
         except RecognitionIssue as issue:
             return {"text": "", "language_code": language_code, "language_confidence": 0,
                     "partial": False, "status": issue.code, "message": issue.detail, "timings_ms": timings}

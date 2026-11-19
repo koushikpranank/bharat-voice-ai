@@ -1,4 +1,5 @@
 import io
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import httpx
@@ -74,3 +75,64 @@ def test_corrupt_audio_still_returns_validation_error(client):
     response = client.post("/v1/stt/transcribe", data={"language_code": "te-IN"},
                            files={"file": ("bad.wav", b"invalid", "audio/wav")})
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize(("language", "spoken"), [
+    ("te-IN", "హలో! హాయ్! నేను కౌశిక్. ఇది మా voice-cloning app. ధన్యవాదాలు!"),
+    ("hi-IN", "नमस्ते! मेरा नाम कौशिक है। यह हमारा voice-cloning app है।"),
+    ("ta-IN", "வணக்கம்! இது எங்கள் voice-cloning app. நன்றி!"),
+    ("kn-IN", "ನಮಸ್ಕಾರ! ಇದು ನಮ್ಮ voice-cloning app. ಧನ್ಯವಾದಗಳು!"),
+    ("ml-IN", "നമസ്കാരം! ഇത് ഞങ്ങളുടെ voice-cloning app. നന്ദി!"),
+])
+def test_original_script_and_mixed_words_pass_through_without_translation(client, language, spoken):
+    # Inject decoder output, not an accuracy benchmark or a claim about this user's words.
+    calls = []
+    class Decoder:
+        model = SimpleNamespace(is_multilingual=True)
+
+        def transcribe(self, audio, **options):
+            calls.append(options)
+            return iter([SimpleNamespace(text=spoken)]), SimpleNamespace(language=language[:2], language_probability=1)
+
+    provider = WhisperSTT(client.app.state.settings)
+    provider.model = Decoder()
+    client.app.state.providers.stt = provider
+    client.app.state.providers.llm = None  # Recognition must never call a rewriting/translation model.
+    response = client.post("/v1/stt/transcribe", data={"language_code": language, "task": "translate"},
+                           files={"file": ("speech.wav", audio_fixture(1), "audio/wav")})
+    assert response.status_code == 200, response.text
+    assert response.json()["text"] == spoken
+    assert response.json()["language_code"] == language
+    assert calls[0]["task"] == "transcribe"
+    assert calls[0]["language"] == language[:2]
+    assert calls[0]["multilingual"] is False
+    assert calls[0]["temperature"] == 0
+    assert calls[0]["beam_size"] == 5
+    assert calls[0]["condition_on_previous_text"] is False
+
+
+def test_spelling_hints_reach_recognition_without_replacing_words(client):
+    received = []
+    class Recognition:
+        async def transcribe(self, audio, language, *, spelling_hints=None):
+            received.append(spelling_hints)
+            from services.providers import Transcript
+            return Transcript("చెప్పిన మాటలు", language, 1)
+    client.app.state.providers.stt = Recognition()
+    response = client.post("/v1/stt/transcribe", data={"language_code": "te-IN", "spelling_hints": "కౌశిక్, Bharat Voice"},
+                           files={"file": ("speech.wav", audio_fixture(1), "audio/wav")})
+    assert response.status_code == 200
+    assert received == ["కౌశిక్, Bharat Voice"]
+    assert response.json()["text"] == "చెప్పిన మాటలు"
+    too_long = client.post("/v1/stt/transcribe", data={"language_code": "te-IN", "spelling_hints": "x" * 501},
+                          files={"file": ("speech.wav", audio_fixture(1), "audio/wav")})
+    assert too_long.status_code == 422
+    assert len(received) == 1
+
+
+def test_english_only_checkpoint_cannot_silently_replace_regional_recognition(client):
+    from fastapi import HTTPException
+    provider = WhisperSTT(client.app.state.settings)
+    provider.model = SimpleNamespace(model=SimpleNamespace(is_multilingual=False))
+    with pytest.raises(HTTPException, match="multilingual checkpoint"):
+        provider._transcribe(b"test", "te-IN")

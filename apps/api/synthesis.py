@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import select
 
-from apps.api.contracts import SynthesisRequest, TrialReview
+from apps.api.contracts import StandardSpeechRequest, SynthesisRequest, TrialReview
 from apps.api.db import Media, Recording, Trial
 from apps.api.enrollment import audit, check_consent, get_voice, profile
 from apps.api.security import authenticate, require_role
@@ -63,6 +63,21 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
 async def synthesize(body: SynthesisRequest, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator")
     return await generate(request, p, body)
+
+
+@router.post("/tts/standard")
+async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depends(authenticate)):
+    require_role(p, "admin", "operator")
+    provider = getattr(request.app.state.providers, "standard_tts", None)
+    if provider is None:
+        raise HTTPException(503, "Standard Telugu voice is not installed")
+    # No voice ID, speaker recording, permission record or cloning worker is used.
+    # Return transient audio directly instead of attaching it to someone's voice.
+    speech = await provider.synthesize(body.text, body.language_code)
+    return Response(speech.audio, media_type="audio/wav", headers={
+        "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
+        "Content-Disposition": 'inline; filename="standard-telugu.wav"',
+    })
 
 
 @router.post("/voices/{voice_id}/trials")

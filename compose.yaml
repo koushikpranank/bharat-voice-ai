@@ -44,9 +44,9 @@ services:
       DEV_CREATE_STORAGE_BUCKET: 'true'
       REDIS_URL: redis://redis:6379/0
       OLLAMA_URL: http://ollama:11434
-      WHISPER_MODEL_PATH: /models/whisper-base
+      WHISPER_MODEL_PATH: /models/whisper-large-v3-turbo
       CORS_ORIGINS: '["http://localhost:8080","http://127.0.0.1:8080"]'
-    volumes: ['./data/models/whisper-base:/models/whisper-base:ro']
+    volumes: ['./data/models/whisper-large-v3-turbo:/models/whisper-large-v3-turbo:ro']
     depends_on:
       postgres: {condition: service_healthy}
       minio: {condition: service_started}

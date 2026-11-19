@@ -26,6 +26,11 @@ class SynthesisRequest(BaseModel):
     style: Style = "neutral"
 
 
+class StandardSpeechRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    language_code: Locale
+
+
 class TrialReview(BaseModel):
     naturalness: float = Field(ge=1, le=5)
     identity_approved: bool

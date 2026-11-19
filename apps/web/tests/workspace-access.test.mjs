@@ -33,3 +33,28 @@ test("the browser API client sends no workspace secret", async () => {
     await api.blob("/v1/media/test");
   } finally { globalThis.fetch = previous; }
 });
+
+test("standard speech posts only text and language and receives downloadable audio", async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (path, options) => {
+    assert.equal(path, "/v1/tts/standard");
+    assert.equal(options.method, "POST");
+    assert.equal(options.headers["Content-Type"], "application/json");
+    assert.equal(options.headers.Authorization, undefined);
+    assert.deepEqual(JSON.parse(options.body), { text: "నమస్కారం", language_code: "te-IN" });
+    return new Response("test wave bytes", { headers: { "Content-Type": "audio/wav" } });
+  };
+  try {
+    const audio = await new Api().blob("/v1/tts/standard", "POST", { text: "నమస్కారం", language_code: "te-IN" });
+    assert.equal(audio.type, "audio/wav");
+    assert.equal(await audio.text(), "test wave bytes");
+  } finally { globalThis.fetch = previous; }
+});
+
+test("standard speech errors preserve setup guidance", async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ detail: "Standard Telugu voice is not installed" }), { status: 503 });
+  try {
+    await assert.rejects(new Api().blob("/v1/tts/standard", "POST", { text: "నమస్కారం" }), /not installed/);
+  } finally { globalThis.fetch = previous; }
+});

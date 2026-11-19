@@ -1,5 +1,15 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Local standard Telugu speech
+
+Added a separate standard-voice mode in Playground using CPU Piper and the public Padmavathi Telugu checkpoint. Standard speech needs no speaker profile, recording or IndicF5 worker. The authenticated API returns a transient, downloadable WAV without assigning it to a recorded voice. Settings now distinguish standard speech from voice cloning, and a one-command installer downloads the pinned model, runs an audio smoke check, configures the local path and optionally restarts the API. The user ran this installer successfully; a live studio-proxy request returned real 22,050 Hz audio. See [setup, behavior and attribution](STANDARD_TELUGU_VOICE.md). Voice cloning and the existing cloned-voice assistant path still require their own engine.
+
+Validation: 64 API tests and 30 frontend tests pass, along with the production build, Python lint, frontend formatting and frozen dependency-lock check. Real standard speech returned HTTP 200 with a downloadable WAV; model weights, local samples and secrets remain ignored by Git.
+
+## 20 November 2026 — Preserve original-language transcripts
+
+Explicitly locked recognition to source-language transcription, without LLM rewriting or translation. Upgraded the public CPU checkpoint from Whisper base to large-v3-turbo. Added optional native-script spelling hints and re-transcription of the same audio. Real Telugu checks exposed the engine's 224-token cut-off; a context-bounded decoder adapter and shorter decoding windows retain sentence endings without overflowing the model context. Two public FLEURS clips returned Telugu text with their endings; recognition still contains spelling errors and does not guarantee verbatim word matching. Added five-script pass-through and decoder-budget regression tests. See [recognition details](TRANSCRIPTION.md).
+
 ## 19 November 2026 — Physical microphone selection and silence diagnostics
 
 The reported browser recording was a valid 16-second audio container whose decoded samples were all zero. The recorder now prefers a physical microphone (including the available Realtek array) over virtual streaming devices, offers an input selector and a live level meter, and rejects empty/too-short/silent captures before auto-transcription. Recording startup is guarded, chunks are collected during capture, and pending microphone requests are cleaned up on navigation. Valid audio with no signal or recognizable speech returns a normal recognition status with actionable guidance instead of HTTP 422; corrupt/invalid uploads still fail validation. Added SVG and ICO favicons.

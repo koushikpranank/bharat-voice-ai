@@ -145,6 +145,7 @@ dev = [
     { name = "ruff" },
 ]
 stt = [
+    { name = "ctranslate2" },
     { name = "faster-whisper" },
 ]
 
@@ -153,6 +154,7 @@ requires-dist = [
     { name = "alembic", specifier = "==1.17.2" },
     { name = "boto3", specifier = "==1.40.74" },
     { name = "cryptography", specifier = "==46.0.3" },
+    { name = "ctranslate2", marker = "extra == 'stt'", specifier = "==4.9.0" },
     { name = "fastapi", specifier = "==0.121.1" },
     { name = "faster-whisper", marker = "extra == 'stt'", specifier = "==1.2.1" },
     { name = "httpx", specifier = "==0.28.1" },

@@ -1,0 +1,52 @@
+{
+  "checked_at": "2026-11-19T21:14:50.714436+00:00",
+  "kind": "operational_smoke_not_quality_acceptance",
+  "quality_validated": false,
+  "standard_tts": {
+    "model": "rhasspy/piper-voices/te_IN-padmavathi-medium",
+    "revision": "7a6c333ec560f0e688371adc2fbb7bbe105028c6",
+    "runtime": "piper-tts==1.8.0",
+    "http_status": 200,
+    "voice_mode": "standard",
+    "sample_rate": 22050,
+    "duration_seconds": 3.065,
+    "audio_bytes": 135212,
+    "non_silent": true,
+    "cloned_voice": false
+  },
+  "stt": {
+    "repository": "mobiuslabsgmbh/faster-whisper-large-v3-turbo",
+    "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+    "task": "transcribe",
+    "source": "https://huggingface.co/datasets/google/fleurs",
+    "dataset_revision": "70bb2e84b976b7e960aa89f1c648e09c59f894dd",
+    "config": "te_in",
+    "split": "validation",
+    "normalization": "NFC and outer whitespace only; script and punctuation differences count as errors",
+    "cases": [
+      {
+        "row_idx": 0,
+        "duration_seconds": 10.98,
+        "elapsed_seconds": 50.78,
+        "language_code": "te-IN",
+        "has_telugu_script": true,
+        "word_errors": 17,
+        "reference_words": 19,
+        "character_errors": 28,
+        "reference_characters": 140
+      },
+      {
+        "row_idx": 2,
+        "duration_seconds": 13.56,
+        "elapsed_seconds": 29.98,
+        "language_code": "te-IN",
+        "has_telugu_script": true,
+        "word_errors": 14,
+        "reference_words": 20,
+        "character_errors": 68,
+        "reference_characters": 168
+      }
+    ],
+    "limitations": "Two public Telugu clips only; misspellings and transliteration remain; no native-speaker word-accuracy acceptance."
+  }
+}

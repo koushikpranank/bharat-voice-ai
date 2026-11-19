@@ -36,7 +36,8 @@ export function WorkspaceSettings({
         {[
           ["Speech recognition", capabilities?.stt.configured],
           ["Text assistant", capabilities?.llm.configured],
-          ["Voice generation", capabilities?.tts.configured],
+          ["Standard Telugu speech", capabilities?.standard_tts?.configured],
+          ["Recorded voice cloning", capabilities?.tts.configured],
         ].map(([name, configured]) => (
           <div className="provider-row" key={String(name)}>
             <strong>{name}</strong>
@@ -46,9 +47,21 @@ export function WorkspaceSettings({
           </div>
         ))}
         <p className="muted">
-          Voice generation needs an IndicF5 worker. Recognition and the text
-          assistant can run independently.
+          Standard Telugu speech runs locally with Piper. Choose Standard Telugu
+          voice in Playground. Recorded voice cloning uses the IndicF5 engine.
         </p>
+        {!capabilities?.standard_tts?.configured && (
+          <>
+            <p className="muted">
+              Install the standard voice once from the project folder, then
+              restart the API and refresh this page:
+            </p>
+            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              .\.venv\Scripts\python.exe scripts/setup_standard_voice.py
+              --restart-api
+            </pre>
+          </>
+        )}
         <a
           className="text-link"
           href="https://github.com/koushikpranank/bharat-voice-ai/blob/main/docs/RUNBOOK.md"
