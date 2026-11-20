@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { Download, Volume2 } from "lucide-react";
-import { Api, type Capabilities, type Generation, type Voice } from "./api";
+import {
+  Api,
+  type Capabilities,
+  type Generation,
+  type MoodResult,
+  type Voice,
+} from "./api";
 import { AudioPreview } from "./Recorder";
 import { downloadBlob, type RunAction } from "./StudioFields";
 import { voiceActions } from "./voiceActions";
@@ -34,6 +40,8 @@ export function SpeechPlayground({
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
     [delivery, setDelivery] = useState("calm"),
+    [mood, setMood] = useState("auto"),
+    [moodResult, setMoodResult] = useState<MoodResult | null>(null),
     [referenceLanguage, setReferenceLanguage] = useState(language),
     [mode, setMode] = useState<"standard" | "cloned">(
       language === "te-IN" ? "standard" : "cloned",
@@ -64,13 +72,26 @@ export function SpeechPlayground({
     if (reason) throw new Error(reason);
     setAudio(null);
     setResult(null);
+    setMoodResult(null);
     if (standard) {
       setAudio(
-        await api.blob("/v1/tts/standard", "POST", {
-          text,
-          language_code: language,
-          delivery,
-        }),
+        await api.blob(
+          "/v1/tts/standard",
+          "POST",
+          {
+            text,
+            language_code: language,
+            delivery,
+            mood,
+          },
+          (headers) =>
+            setMoodResult({
+              sentiment: headers.get("X-Text-Sentiment") || "uncertain",
+              status: headers.get("X-Sentiment-Status") || "unavailable",
+              selected_mood: headers.get("X-Delivery-Profile") || delivery,
+              delivery_applied: true,
+            }),
+        ),
       );
       return;
     }
@@ -82,6 +103,7 @@ export function SpeechPlayground({
         text,
         language_code: language,
         style,
+        mood,
         ...(capabilities?.tts.experimental_cross_language &&
         referenceLanguage !== language
           ? {
@@ -93,6 +115,7 @@ export function SpeechPlayground({
     );
     setAudio(await api.blob(generated.audio_url));
     setResult(generated);
+    setMoodResult(generated.mood || null);
   }
   return (
     <div className="studio-grid">
@@ -162,7 +185,26 @@ export function SpeechPlayground({
               onChange={(event) => setText(event.target.value)}
               required
               maxLength={1200}
+              disabled={busy}
             />
+          </label>
+          <label>
+            Mood and delivery
+            <select
+              value={mood}
+              onChange={(event) => setMood(event.target.value)}
+              disabled={busy}
+            >
+              <option value="auto">Auto — follow text sentiment</option>
+              <option value="calm">Calm</option>
+              <option value="warm">Warm</option>
+              <option value="empathetic">Gentle and empathetic</option>
+              <option value="off">Use delivery options below</option>
+            </select>
+            <span className="muted">
+              Auto suggests delivery from the words. You can choose a different
+              style.
+            </span>
           </label>
           {standard ? (
             <details>
@@ -180,7 +222,7 @@ export function SpeechPlayground({
               </label>
               <p className="muted">
                 Calm adds breathing space between sentences. It preserves your
-                words.
+                words. These options apply when mood is off.
               </p>
             </details>
           ) : (
@@ -233,6 +275,28 @@ export function SpeechPlayground({
       <section className="panel">
         <h2>Listen</h2>
         <AudioPreview blob={audio} />
+        {audio && moodResult && moodResult.status !== "off" && (
+          <div role="status" className="notice">
+            <p>
+              Delivery: {moodResult.selected_mood} · Text sentiment:{" "}
+              {moodResult.sentiment}
+            </p>
+            <p className="muted">
+              {moodResult.status === "manual"
+                ? "You selected this delivery. "
+                : moodResult.status === "unavailable"
+                  ? "Text analysis was unavailable; calm delivery was used. "
+                  : moodResult.status === "uncertain"
+                    ? "The wording was uncertain; calm delivery was used. "
+                    : ""}
+              {standard
+                ? "Pace, volume and pauses guide delivery; expressive emotion is not validated."
+                : moodResult.delivery_applied
+                  ? "A matching reference style was selected."
+                  : "A neutral reference was used; an emotional voice change is not available for this recording."}
+            </p>
+          </div>
+        )}
         {audio ? (
           <>
             <button

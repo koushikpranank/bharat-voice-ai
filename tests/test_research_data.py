@@ -85,3 +85,19 @@ def test_streamed_range_length_is_checked_and_valid_bytes_are_cached(payload, va
         else:
             with pytest.raises(ValueError, match="declared size"):
                 remote.read(4)
+
+
+def test_transient_range_failure_is_retried_without_downloading_an_archive():
+    requests = []
+    def handle(request):
+        if request.method == "HEAD":
+            return httpx.Response(200,headers={"content-length":"32"})
+        requests.append(request.headers["range"])
+        if len(requests) == 1:
+            raise httpx.RemoteProtocolError("connection closed",request=request)
+        return httpx.Response(206,headers={"content-range":"bytes 0-31/32"},stream=httpx.ByteStream(b"x"*32))
+    with httpx.Client(transport=httpx.MockTransport(handle)) as client:
+        remote = RangeFile(client,"https://example.test/archive.zip",100)
+        assert remote.read(4) == b"xxxx"
+        assert requests == ["bytes=0-31","bytes=0-31"]
+        assert remote.transferred == 32

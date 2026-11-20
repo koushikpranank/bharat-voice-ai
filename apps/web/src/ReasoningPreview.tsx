@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MessageSquareText } from "lucide-react";
-import { Api } from "./api";
+import { Api, type MoodResult } from "./api";
 import { Recorder } from "./Recorder";
 
 export function ReasoningPreview({
@@ -15,11 +15,14 @@ export function ReasoningPreview({
   const [text, setText] = useState(""),
     [reply, setReply] = useState(""),
     [busy, setBusy] = useState(false),
+    [mood, setMood] = useState("auto"),
+    [sentiment, setSentiment] = useState<MoodResult | null>(null),
     [elapsed, setElapsed] = useState<number | null>(null);
   async function run(input: string | Blob) {
     setBusy(true);
     onError("");
     setReply("");
+    setSentiment(null);
     try {
       let transcript = typeof input === "string" ? input : "";
       if (input instanceof Blob) {
@@ -42,12 +45,15 @@ export function ReasoningPreview({
       const result = await api.request<{
         reply: string;
         timings_ms: { llm: number };
+        input_sentiment: MoodResult;
       }>("/v1/llm/respond", "POST", {
         text: transcript,
         language_code: language,
+        mood,
       });
       setReply(result.reply);
       setElapsed(result.timings_ms.llm);
+      setSentiment(result.input_sentiment);
     } catch (error) {
       onError(error instanceof Error ? error.message : "Preview failed");
     } finally {
@@ -84,7 +90,22 @@ export function ReasoningPreview({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Type a message or record a short audio clip"
+            disabled={busy}
           />
+        </label>
+        <label>
+          Reply tone
+          <select
+            value={mood}
+            onChange={(e) => setMood(e.target.value)}
+            disabled={busy}
+          >
+            <option value="auto">Auto — follow text sentiment</option>
+            <option value="calm">Calm</option>
+            <option value="warm">Warm</option>
+            <option value="empathetic">Gentle and empathetic</option>
+            <option value="off">Default</option>
+          </select>
         </label>
         <button className="secondary" disabled={busy || !text.trim()}>
           {busy ? "Thinking…" : "Send message"}
@@ -94,6 +115,15 @@ export function ReasoningPreview({
         <div className="assistant-message" aria-live="polite">
           <small>SYNTHETIC ASSISTANT · TEXT PREVIEW</small>
           <p lang={language}>{reply}</p>
+          {sentiment && sentiment.status !== "off" && (
+            <p className="muted">
+              Reply tone: {sentiment.selected_mood} · Text sentiment:{" "}
+              {sentiment.sentiment}
+              {sentiment.status === "unavailable"
+                ? " · Analysis unavailable; calm tone used."
+                : ""}
+            </p>
+          )}
           <span className="muted">
             {(Number(elapsed) / 1000).toFixed(1)} seconds
           </span>

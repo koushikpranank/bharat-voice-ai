@@ -46,4 +46,5 @@ jobs:
           version: '0.13.9'
       - run: uv sync --frozen --extra dev --python 3.11
       - run: uv pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: uv pip install -r research/requirements.txt
       - run: .venv/bin/python -m pytest tests/test_research_model.py -q

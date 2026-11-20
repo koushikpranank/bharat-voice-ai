@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from services.language import Locale, Style
+from services.sentiment import Mood
 
 
 class VoiceCreate(BaseModel):
@@ -28,12 +29,19 @@ class SynthesisRequest(BaseModel):
     style: Style = "neutral"
     reference_language: Locale | None = None
     experimental_cross_language: bool = False
+    mood: Mood = "off"
 
 
 class StandardSpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale
     delivery: Literal["calm", "natural"] = "calm"
+    mood: Mood = "off"
+
+
+class SentimentRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    language_code: Locale
 
 
 class TrialReview(BaseModel):
@@ -51,6 +59,7 @@ class SessionCreate(BaseModel):
 class TextTurn(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale
+    mood: Mood = "off"
 
 
 class VoiceUpdate(BaseModel):

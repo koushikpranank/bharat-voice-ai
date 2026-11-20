@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""
     ollama_expected_digest: str = ""
+    sentiment_timeout_seconds: int = Field(default=30, ge=1, le=60)
+    ollama_context_tokens: int = Field(default=4096, ge=2048, le=32768)
     tts_worker_url: str = ""
     tts_worker_key: str = ""
     tts_worker_backend: Literal["indicf5", "maya2_native"] = "indicf5"

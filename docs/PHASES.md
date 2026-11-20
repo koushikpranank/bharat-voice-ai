@@ -35,6 +35,9 @@ Implemented a central 14-source catalogue with access and license distinctions, 
 ## Phase 12 — Model lab and cross-language integration
 Implemented the read-only Model lab, explicit reference/output-language contracts, and a pinned optional Maya2 Native GPU comparison worker. The API contract is tested for all 20 directed language pairs; zero directions have passed real voice-quality acceptance. The pretrained comparison has not run on this 4 GB GPU and no paid compute was provisioned. Current standard Telugu speech remains usable. See [the working guide and remaining requirements](MODEL_LAB.md). Tag: `phase-12-cross-language-model-lab`.
 
+## Phase 13 — Neural waveform synthesis and mood-aware delivery
+Implemented and exercised the compatible 24 kHz neural-vocoder pilot, a larger 499-clip public corpus, bounded-memory feature loading and language/speaker-balanced training. The new acoustic model completed 1,000 CPU steps; the waveform generator uses separately identified pretrained NVIDIA weights. Added local text sentiment, manual mood controls, gentle stock-voice delivery and assistant tone guidance, with uncertainty/unavailability fallback. No real cross-language identity, expressive naturalness or human-like acceptance has passed. See [working details and requirements](HUMAN_VOICE_AND_MOOD.md). Tag: `phase-13-neural-voice-and-mood`.
+
 ## Pushed implementation snapshots
 - Phase 0 — `3038099`: requirements, model feasibility and decisions.
 - Phase 1 — `64d76cd`: core API, database, encryption, migrations and CI.
@@ -47,5 +50,6 @@ Implemented the read-only Model lab, explicit reference/output-language contract
 - Phase 8 — tag `phase-8`: final handoff, reviewer evidence inspection, screenshots, schema and readiness evidence. See the tag for its immutable commit SHA.
 - Phase 11 — `9c91656`, tag `phase-11-multilingual-training-foundation`: public data preparation and real scratch-training foundation.
 - Phase 12 — tag `phase-12-cross-language-model-lab`: studio integration, explicit cross-language contracts and optional GPU comparison worker. See the tag for its immutable commit SHA.
+- Phase 13 — tag `phase-13-neural-voice-and-mood`: compatible neural-vocoder pilot, larger public data, bounded training memory and mood-aware speech/assistant behavior.
 
 All tags are annotated. No private recordings, credentials, local model weights or generated audio are pushed. Phase tags are implementation milestones; model/release acceptance remains explicitly open.

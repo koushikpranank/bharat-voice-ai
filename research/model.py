@@ -7,6 +7,14 @@ from torch import nn
 LANGUAGES = ["te-IN", "kn-IN", "ml-IN", "hi-IN", "ta-IN"]
 
 
+def feature_extractor(config):
+    if config.get("feature_kind", "legacy_htk_power") == "legacy_htk_power":
+        return MelFeatures(config["sample_rate"], config["n_fft"], config["hop_length"], config["n_mels"])
+    from research.vocoder import BigVGANMel, validate_frontend
+    validate_frontend(config)
+    return BigVGANMel()
+
+
 def encode_text(text):
     # UTF-8 bytes preserve every configured script without an English-only vocabulary.
     return [1, *[byte+3 for byte in text.encode("utf-8")], 2]
@@ -55,7 +63,7 @@ class BharatFlow(nn.Module):
         self.text_embedding = nn.Embedding(259, h, padding_idx=0)
         self.text_position = nn.Embedding(config["max_text_tokens"], h)
         self.frame_position = nn.Embedding(config["max_frames"], h)
-        self.language = nn.Embedding(len(LANGUAGES), h)
+        self.language = nn.Embedding(len(config.get("languages", LANGUAGES)), h)
         self.text_encoder = nn.TransformerEncoder(nn.TransformerEncoderLayer(h, config["heads"], h*4,
                                                   dropout=.1, batch_first=True, norm_first=True), config["layers"])
         self.reference_encoder = ReferenceEncoder(config["n_mels"], h)

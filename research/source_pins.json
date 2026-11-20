@@ -43,6 +43,20 @@
       "id": "MayaResearch/maya2-native",
       "revision": "c6b376868e268551d065c4206193e96257bef4a1",
       "kind": "inference_source"
+    },
+    {
+      "id": "nvidia/bigvgan_v2_24khz_100band_256x",
+      "revision": "c329ede9e9bbc100ddf5c91e2330a61921262370",
+      "kind": "pretrained_neural_vocoder_and_inference_source",
+      "gated": false,
+      "license_reported": "mit"
+    },
+    {
+      "id": "ai4bharat/IndicSentiment",
+      "revision": "dc8f3f66886531c6897fedffca1e938a68fc5013",
+      "kind": "text_evaluation_candidate_metadata_only",
+      "gated": false,
+      "license_reported": null
     }
   ]
 }

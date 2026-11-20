@@ -1,5 +1,7 @@
 name: bharat-scratch-pilot
 initialization: random
+languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+feature_kind: bigvgan_v2_24k_100
 sample_rate: 24000
 n_fft: 1024
 hop_length: 256
@@ -16,4 +18,6 @@ seed: 1729
 eval_every: 1000
 device: cuda
 quality_status: research_training_not_validated
+feature_cache_size: 256
+sampling: language_speaker_balanced
 # Profile memory, throughput, convergence and data hours before reserving a long GPU run.

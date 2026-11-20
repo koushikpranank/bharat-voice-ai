@@ -56,9 +56,25 @@ class RangeFile(io.RawIOBase):
             if index not in self.cache:
                 start = index*self.block
                 end = min(self.size-1, start+self.block-1)
-                if self.transferred+end-start+1 > self.budget:
-                    raise ValueError("Public subset download budget reached")
-                expected = end-start+1
+                self.cache[index] = self._fetch_range(start, end)
+                if len(self.cache) > 16:
+                    self.cache.popitem(last=False)
+            data = self.cache[index]
+            offset = self.position % self.block
+            take = min(size, len(data)-offset)
+            if take <= 0:
+                break
+            output.extend(data[offset:offset+take])
+            self.position += take
+            size -= take
+        return bytes(output)
+
+    def _fetch_range(self, start, end):
+        expected = end-start+1
+        for attempt in range(3):
+            if self.transferred+expected > self.budget:
+                raise ValueError("Public subset download budget reached")
+            try:
                 with self.client.stream("GET", self.url, headers={"Range": f"bytes={start}-{end}"}) as response:
                     if response.status_code != 206 or response.headers.get("content-range", "") != f"bytes {start}-{end}/{self.size}":
                         raise ValueError("Server did not honor byte ranges; refusing a full archive download")
@@ -72,18 +88,10 @@ class RangeFile(io.RawIOBase):
                         payload.extend(chunk)
                     if len(payload) != expected:
                         raise ValueError("Incomplete archive range")
-                self.cache[index] = bytes(payload)
-                if len(self.cache) > 16:
-                    self.cache.popitem(last=False)
-            data = self.cache[index]
-            offset = self.position % self.block
-            take = min(size, len(data)-offset)
-            if take <= 0:
-                break
-            output.extend(data[offset:offset+take])
-            self.position += take
-            size -= take
-        return bytes(output)
+                return bytes(payload)
+            except httpx.TransportError:
+                if attempt == 2:
+                    raise
 
 
 def text_digest(text):

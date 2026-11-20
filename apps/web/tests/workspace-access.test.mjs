@@ -70,3 +70,18 @@ test("delivery selection sends the unchanged text and explicit style", async () 
     await new Api().blob("/v1/tts/standard", "POST", { text, language_code: "te-IN", delivery: "calm" });
   } finally { globalThis.fetch = previous; }
 });
+
+test("mood-aware speech exposes actual response metadata with the audio", async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async (_, options) => {
+    assert.equal(JSON.parse(options.body).mood, "auto");
+    return new Response("test audio", { headers: { "X-Text-Sentiment": "negative", "X-Delivery-Profile": "empathetic" } });
+  };
+  try {
+    let observed;
+    const audio = await new Api().blob("/v1/tts/standard", "POST", { text: "నా సమస్య ఇంకా పరిష్కారం కాలేదు", language_code: "te-IN", mood: "auto" },
+      (headers) => { observed = headers.get("X-Delivery-Profile"); });
+    assert.equal(observed, "empathetic");
+    assert.equal(await audio.text(), "test audio");
+  } finally { globalThis.fetch = previous; }
+});

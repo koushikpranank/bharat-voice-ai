@@ -1,0 +1,59 @@
+{
+  "kind": "public_speech_acoustic_pilot_not_voice_quality",
+  "date": "2026-11-20",
+  "initialization": "random",
+  "parameters": 826237,
+  "steps": 1000,
+  "training_seconds": 541.92,
+  "feature_kind": "bigvgan_v2_24k_100",
+  "sampling": "language_speaker_balanced",
+  "feature_cache_limit": 96,
+  "training_loss_mean_first_50": 2.2024387073516847,
+  "training_loss_mean_last_50": 1.2311715054512025,
+  "validation_flow_loss": 1.082763910293579,
+  "data": {
+    "kind": "bounded_real_speech_research_seed",
+    "dataset_ids": [
+      "openslr66",
+      "openslr79",
+      "openslr63",
+      "openslr65"
+    ],
+    "language_counts": {
+      "te-IN": 124,
+      "kn-IN": 123,
+      "ml-IN": 125,
+      "ta-IN": 127
+    },
+    "audio_seconds": 1648.5,
+    "speaker_groups": 64,
+    "splits": {
+      "train": 426,
+      "validation": 31,
+      "test": 32
+    },
+    "excluded_for_leakage_or_duplicates": 10,
+    "untrained_target_languages": [
+      "hi-IN"
+    ],
+    "quality_validated": false,
+    "cross_corpus_person_linkage_verified": false,
+    "last_prepare_archive_bytes": 25884495,
+    "transfer_note": "Last preparation reused three verified source subsets; transfer is not the historical total."
+  },
+  "checkpoint_sha256": "c1a8552665e02dfd4da5bee7e52ab837951273554423cb5e584956f8eef71d68",
+  "vocoder_origin": "pretrained_NVIDIA_BigVGAN_v2",
+  "human_quality_validated": false,
+  "identity_validated": false,
+  "emotional_speech_validated": false,
+  "passed_cross_language_pairs": [],
+  "full_chain_diagnostic": {
+    "output_seconds": 4.021333333333334,
+    "target_language": "kn-IN",
+    "trained_steps": 1000,
+    "diagnostic_only": true,
+    "vocoder": "pretrained_BigVGAN_v2_24k",
+    "intelligibility_validated": false,
+    "speaker_identity_validated": false
+  }
+}

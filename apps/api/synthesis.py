@@ -12,6 +12,7 @@ from apps.api.enrollment import audit, check_consent, get_voice, profile
 from apps.api.security import authenticate, require_role
 from packages.telemetry import timed
 from services.prosody import plan
+from services.sentiment import choose_mood
 
 router = APIRouter(prefix="/v1")
 
@@ -26,8 +27,18 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
     with request.app.state.db() as db:
         voice = get_voice(db, body.voice_id, p, active=not trial)
         check_consent(db, voice)
-        reference, prosody = plan(db, voice.id, body.language_code, body.style, body.text,
+    with timed("sentiment", timings):
+        mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
+                                  body.text, body.language_code, body.mood)
+    selected_style = {"warm": "friendly", "empathetic": "empathetic", "calm": "calm"}.get(
+        mood["selected_mood"], body.style)
+    with request.app.state.db() as db:
+        voice = get_voice(db, body.voice_id, p, active=not trial)
+        check_consent(db, voice)
+        reference, prosody = plan(db, voice.id, body.language_code, selected_style, body.text,
                                   body.reference_language, cross_language)
+        mood.update(delivery_method="reference_selection", delivery_applied=(body.mood != "off" and
+                    reference.style == selected_style), learned_emotion_control=False)
         version, reference_id = voice.version, reference.id
         audio = request.app.state.storage.get(reference.reference_key)
         transcript = reference.transcript
@@ -64,7 +75,7 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
             "model_version": speech.model_version, "language_code": body.language_code,
             "reference_language": prosody["reference_language"], "speaker_id": voice.speaker_id,
             "prosody": prosody, "timings_ms": timings, "experimental_cross_language": cross_language,
-            "identity_quality_validated": False}
+            "identity_quality_validated": False, "mood": mood}
 
 
 @router.post("/tts/synthesize")
@@ -81,10 +92,14 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
         raise HTTPException(503, "Standard Telugu voice is not installed")
     # No voice ID, speaker recording, permission record or cloning worker is used.
     # Return transient audio directly instead of attaching it to someone's voice.
-    speech = await provider.synthesize(body.text, body.language_code, delivery=body.delivery)
+    mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
+                              body.text, body.language_code, body.mood)
+    delivery = body.delivery if body.mood == "off" else mood["selected_mood"]
+    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery)
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
-        "X-Delivery-Profile": body.delivery,
+        "X-Delivery-Profile": delivery, "X-Text-Sentiment": mood["sentiment"],
+        "X-Sentiment-Status": mood["status"], "X-Mood-Method": "pace_volume_pause_controls",
         "Content-Disposition": 'inline; filename="standard-telugu.wav"',
     })
 

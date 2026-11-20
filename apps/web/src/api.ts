@@ -39,6 +39,13 @@ export type Generation = {
   language_code: string;
   model_version: string;
   timings_ms: Record<string, number>;
+  mood?: MoodResult;
+};
+export type MoodResult = {
+  sentiment: string;
+  status: string;
+  selected_mood: string;
+  delivery_applied?: boolean;
 };
 export type Capabilities = {
   workflow_mode: "internal" | "reviewed";
@@ -86,7 +93,12 @@ export class Api {
     }
     return response.json();
   }
-  async blob(path: string, method = "GET", body?: unknown) {
+  async blob(
+    path: string,
+    method = "GET",
+    body?: unknown,
+    onHeaders?: (headers: Headers) => void,
+  ) {
     const response = await fetch(path, {
       method,
       headers: {
@@ -102,6 +114,7 @@ export class Api {
           "Audio or export unavailable. Check current consent and expiry.",
         ),
       );
+    onHeaders?.(response.headers);
     return response.blob();
   }
 }

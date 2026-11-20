@@ -1,0 +1,22 @@
+name: bharat-flow-neural-vocoder-pilot
+initialization: random
+languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+feature_kind: bigvgan_v2_24k_100
+sample_rate: 24000
+n_fft: 1024
+hop_length: 256
+n_mels: 100
+hidden: 96
+heads: 4
+layers: 2
+max_text_tokens: 768
+max_frames: 600
+batch_size: 4
+steps: 1000
+learning_rate: 0.0003
+seed: 1729
+eval_every: 100
+device: cpu
+feature_cache_size: 96
+sampling: language_speaker_balanced
+quality_status: research_training_not_validated

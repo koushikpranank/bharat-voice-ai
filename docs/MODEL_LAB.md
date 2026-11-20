@@ -1,6 +1,6 @@
 # Model lab and cross-language integration
 
-Refresh the local studio and open **Model lab**. It shows the central 14-source speech catalogue, prepared data counts, actual scratch-training runs, missing language coverage and the 20 directed cross-language acceptance cases. The trained local prototype is explicitly not deployment-ready. Training losses are optimization measurements, not naturalness or speaker-similarity scores.
+Refresh the local studio and open **Model lab**. It shows the central 15-source catalogue, prepared data counts, actual scratch-training runs, missing language coverage and the 20 directed cross-language acceptance cases. The current [24 kHz pilot and mood workflow](HUMAN_VOICE_AND_MOOD.md) add a real neural-vocoder check and a larger public seed. The trained local prototype is explicitly not deployment-ready. Training losses are optimization measurements, not naturalness or speaker-similarity scores.
 
 The view is read-only. Training and corpus preparation run through the documented CLI, so clicking a page cannot start a large GPU bill or download a corpus. The API endpoint `/v1/research/status` is restricted to the admin of `RESEARCH_TENANT_ID`; it does not expose private manifest paths, audio or checkpoint tensors to another tenant. Root `RESEARCH_ROOT` defaults to `data/research`.
 

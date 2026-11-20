@@ -14,9 +14,11 @@ The machine-readable catalogue is [datasets.yaml](datasets.yaml), with immutable
 
 [Kathbath](https://huggingface.co/datasets/ai4bharat/Kathbath) and [Common Voice](https://commonvoice.mozilla.org/en/datasets) are useful for accent/channel robustness; ASR suitability does not automatically mean clean TTS suitability. Pin the selected release and preserve source-specific terms and available speaker grouping. [FLEURS](https://huggingface.co/datasets/google/fleurs) is reserved for evaluation here. Its lack of verified speaker identity means it cannot establish cross-language identity preservation by itself. Noncommercial [RAVDESS](https://zenodo.org/records/1188976) is an optional English expressivity research comparison and is excluded from the default/commercial mix.
 
-The final catalogue entry is a direct, permissioned bilingual evaluation collection. Same-person references across languages help test identity independently of language/accent. This is evaluation evidence to collect, not a claim that all foundation-model training must consist of parallel bilingual recordings. Existing public filename speaker groups are not verified real-world identities across corpora.
+The permissioned bilingual evaluation entry is a direct recording collection. Same-person references across languages help test identity independently of language/accent. This is evaluation evidence to collect, not a claim that all foundation-model training must consist of parallel bilingual recordings. Existing public filename speaker groups are not verified real-world identities across corpora. The new IndicSentiment entry is separate text-evaluation material, not speech training data.
 
-## Current seed and limits
+## Initial seed and limits (historical)
+
+The current larger 24 kHz seed and dataset decisions are documented in [the human voice and mood update](../docs/HUMAN_VOICE_AND_MOOD.md). The counts below describe the first 16 kHz run only.
 
 The initial seed contains 119 selected real utterances, approximately 6.4 minutes, across four languages and 24 corpus speaker groups. One record is excluded when separating duplicates/held-out text; the manifests contain 78 training, 20 validation and 20 test items. Hindi has no imported training examples. This is a pipeline-verification set, not enough data to learn human-like multilingual speech.
 

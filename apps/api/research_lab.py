@@ -38,8 +38,12 @@ def research_status(request: Request, principal=Depends(authenticate)):
                 allowed = {k:record.get(k) for k in ["name", "initialization", "parameter_count", "device", "status",
                     "steps_completed", "last_train_loss", "initial_train_loss", "validation_flow_loss", "language_counts",
                     "untrained_languages", "quality_status", "elapsed_seconds", "total_elapsed_seconds"]}
+                allowed["feature_kind"] = record.get("feature_kind", "legacy_htk_power")
+                allowed["sampling"] = record.get("sampling", "uniform_utterance")
                 runs.append({"id": path.parent.name, **allowed})
+    vocoder_check = read_json(root/"neural-vocoder-check.json")
     return {"datasets": datasets, "data": data, "runs": runs,
+            "vocoder_check": {key:vocoder_check.get(key) for key in ["kind","model","sample_rate","finite_audio","human_quality_validated"]} if vocoder_check else None,
             "cross_language_pairs": [{"reference": a, "output": b, "status": "unvalidated"}
                                       for a in LANGUAGES for b in LANGUAGES if a != b],
             "scratch_deployment_ready": False,

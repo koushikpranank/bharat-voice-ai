@@ -7,7 +7,7 @@ import soundfile as sf
 import torch
 from scipy.signal import resample_poly
 
-from research.model import LANGUAGES, BharatFlow, MelFeatures, encode_text
+from research.model import LANGUAGES, BharatFlow, encode_text, feature_extractor
 
 
 def invert_mel(log_mel, features, iterations=24):
@@ -23,12 +23,13 @@ def invert_mel(log_mel, features, iterations=24):
     return waveform
 
 
-def synthesize(checkpoint_path, reference_path, text, language, output, allow_unvalidated=False):
+def synthesize(checkpoint_path, reference_path, text, language, output, allow_unvalidated=False, vocoder_root=None):
     if not allow_unvalidated:
         raise ValueError("This checkpoint is unvalidated research. Explicitly allow diagnostic output; it is not a production voice.")
     checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
     config = checkpoint["config"]
-    if language not in LANGUAGES or language in checkpoint["metadata"]["untrained_languages"]:
+    languages = config.get("languages", LANGUAGES)
+    if language not in languages or language in checkpoint["metadata"]["untrained_languages"]:
         raise ValueError("The selected target language has no training examples in this checkpoint")
     tokens = encode_text(text)
     if len(tokens) > config["max_text_tokens"]:
@@ -39,20 +40,27 @@ def synthesize(checkpoint_path, reference_path, text, language, output, allow_un
     divisor = math.gcd(rate, config["sample_rate"])
     mono = resample_poly(waveform.mean(1), config["sample_rate"]//divisor, rate//divisor)
     torch.set_num_threads(4)
-    features = MelFeatures(config["sample_rate"], config["n_fft"], config["hop_length"], config["n_mels"])
+    features = feature_extractor(config)
     model = BharatFlow(config, len(checkpoint["speaker_ids"]))
     model.load_state_dict(checkpoint["model"])
     mean, std = checkpoint["mean"], checkpoint["std"]
     with torch.no_grad():
         reference = (features(torch.from_numpy(mono))[:240]-mean)/std
-        mel, lengths = model.sample(torch.tensor([tokens]), torch.tensor([LANGUAGES.index(language)]),
+        mel, lengths = model.sample(torch.tensor([tokens]), torch.tensor([languages.index(language)]),
                                     reference[None], torch.tensor([len(reference)]))
         log_mel = (mel[0,:lengths[0]]*std+mean).clamp(min=-11.5, max=12)
-        audio = invert_mel(log_mel, features)
+        if config.get("feature_kind") == "bigvgan_v2_24k_100":
+            from research.vocoder import NeuralVocoder
+            root = vocoder_root or Path(__file__).resolve().parents[1]/"data/models/bigvgan-v2-24k"
+            audio = NeuralVocoder(root, config)(log_mel)
+            vocoder = "pretrained_BigVGAN_v2_24k"
+        else:
+            audio = invert_mel(log_mel, features)
+            vocoder = "untrained_DSP_Griffin_Lim"
         audio = audio/audio.abs().max().clamp(min=1e-6)*.7
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     sf.write(output, audio.numpy(), config["sample_rate"], subtype="PCM_16")
     return {"output_seconds": len(audio)/config["sample_rate"], "target_language": language,
-            "trained_steps": checkpoint["step"], "diagnostic_only": True, "vocoder": "untrained_DSP_Griffin_Lim",
+            "trained_steps": checkpoint["step"], "diagnostic_only": True, "vocoder": vocoder,
             "intelligibility_validated": False, "speaker_identity_validated": False}

@@ -29,6 +29,7 @@ export function ConversationStudio({
     [processing, setProcessing] = useState(false),
     [messages, setMessages] = useState<Turn[]>([]),
     [text, setText] = useState(""),
+    [mood, setMood] = useState("auto"),
     [audioUrl, setAudioUrl] = useState("");
   const sessionRef = useRef(""),
     generation = useRef(0),
@@ -95,6 +96,7 @@ export function ConversationStudio({
         const form = new FormData();
         form.append("file", input, "turn");
         form.append("language_code", language);
+        form.append("mood", mood);
         result = await api.request<Turn>(
           `/v1/sessions/${id}/audio`,
           "POST",
@@ -104,6 +106,7 @@ export function ConversationStudio({
         result = await api.request<Turn>(`/v1/sessions/${id}/turn`, "POST", {
           text: input,
           language_code: language,
+          mood,
         });
       if (generation.current !== current) return;
       const blob = await api.blob(result.audio_url);
@@ -152,6 +155,20 @@ export function ConversationStudio({
                   : "Ready to start"}
             </span>
           </div>
+          <label>
+            Reply tone
+            <select
+              value={mood}
+              onChange={(event) => setMood(event.target.value)}
+              disabled={processing}
+            >
+              <option value="auto">Auto — follow text sentiment</option>
+              <option value="calm">Calm</option>
+              <option value="warm">Warm</option>
+              <option value="empathetic">Gentle and empathetic</option>
+              <option value="off">Default</option>
+            </select>
+          </label>
           <div className="button-row">
             <button
               className="primary"

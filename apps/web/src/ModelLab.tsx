@@ -29,9 +29,12 @@ type Lab = {
     last_train_loss: number;
     validation_flow_loss: number;
     untrained_languages: string[];
+    feature_kind: string;
+    sampling: string;
   }[];
   cross_language_pairs: { reference: string; output: string; status: string }[];
   scratch_deployment_ready: boolean;
+  vocoder_check: { finite_audio: boolean; sample_rate: number } | null;
 };
 
 export function ModelLab({ api }: { api: Api }) {
@@ -79,13 +82,17 @@ export function ModelLab({ api }: { api: Api }) {
             {lab.runs.length ? (
               lab.runs.map((run) => (
                 <article className="recording-item" key={run.id}>
-                  <h3>{run.name}</h3>
+                  <h3>{run.id}</h3>
                   <p>
                     {run.parameter_count.toLocaleString()} parameters ·{" "}
                     {run.steps_completed} completed steps ·{" "}
                     {run.initialization === "random"
                       ? "Started from random weights"
                       : "Fine-tuned from a local checkpoint"}
+                  </p>
+                  <p className="muted">
+                    {run.status.replaceAll("_", " ")} ·{" "}
+                    {run.feature_kind?.replaceAll("_", " ")}
                   </p>
                   <p>
                     Training loss: {run.last_train_loss?.toFixed(3)} · Held-out
@@ -129,6 +136,14 @@ export function ModelLab({ api }: { api: Api }) {
               </>
             )}
             <h3>Cross-language acceptance</h3>
+            {lab.vocoder_check?.finite_audio && (
+              <p>
+                Neural waveform synthesis checked at{" "}
+                {lab.vocoder_check.sample_rate.toLocaleString()} Hz using known
+                speech. This does not validate generated words or voice
+                identity.
+              </p>
+            )}
             <p>
               {
                 lab.cross_language_pairs.filter(
@@ -141,6 +156,13 @@ export function ModelLab({ api }: { api: Api }) {
             <p className="muted">
               Telugu → Kannada and Kannada → Telugu are separate tests. Every
               direction needs native listening and identity checks.
+            </p>
+            <h3>What still needs work</h3>
+            <p className="muted">
+              Large-scale training, Hindi coverage, expressive recordings,
+              independent voice-identity evaluation and native-speaker listening
+              remain required. Text sentiment guides delivery; learned emotional
+              speech is not validated.
             </p>
           </>
         )}

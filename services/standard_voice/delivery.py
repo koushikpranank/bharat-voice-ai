@@ -19,6 +19,8 @@ class Delivery:
 DELIVERIES = {
     "natural": Delivery(1.0, .667, .8, 1.0),
     "calm": Delivery(1.10, .55, .65, .55, .12, .18, .32, .006),
+    "warm": Delivery(1.04, .55, .65, .62, .10, .16, .26, .006),
+    "empathetic": Delivery(1.16, .5, .6, .50, .14, .22, .40, .006),
 }
 
 # These checkpoints have different baseline speaking rates. The lower-register

@@ -24,6 +24,7 @@ from apps.api.synthesis import generate
 from packages.telemetry import timed
 from services.audio import decode, wav_bytes
 from services.language import Locale
+from services.sentiment import Mood, choose_mood
 from services.speech_input import RecognitionIssue
 
 router = APIRouter(prefix="/v1")
@@ -63,7 +64,7 @@ async def transcribe_audio(request, audio, language, spelling_hints=None):
         raise HTTPException(504, "STT timed out") from None
 
 
-async def run_turn(request, session_id, p, text=None, language=None, audio=None):
+async def run_turn(request, session_id, p, text=None, language=None, audio=None, mood_mode="off"):
     start, timings = time.perf_counter(), {}
     with request.app.state.db() as db:
         session = get_session(db, session_id, p)
@@ -82,10 +83,13 @@ async def run_turn(request, session_id, p, text=None, language=None, audio=None)
     if not text or not detected:
         raise HTTPException(422, "A transcript and supported language are required")
     target = output_language or detected
+    with timed("sentiment", timings):
+        mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None), text, detected, mood_mode)
+    tone_options = {"delivery_intent":mood["selected_mood"]} if mood_mode != "off" else {}
     with timed("llm", timings):
         try:
             reply = await asyncio.wait_for(request.app.state.providers.llm.respond(text, target, history,
-                                                                                  p.tenant_id),
+                                                                                  p.tenant_id, **tone_options),
                                            request.app.state.settings.model_timeout_seconds)
         except TimeoutError:
             raise HTTPException(504, "LLM timed out") from None
@@ -93,7 +97,7 @@ async def run_turn(request, session_id, p, text=None, language=None, audio=None)
         if get_session(db, session_id, p).generation != generation:
             raise HTTPException(409, "Turn cancelled")
     result = await generate(request, p, SynthesisRequest(voice_id=voice_id, text=reply,
-                                                        language_code=target),
+                                                        language_code=target, mood=mood["selected_mood"]),
                             session_id=session_id, generation=generation)
     with request.app.state.db() as db:
         session = get_session(db, session_id, p)
@@ -106,6 +110,7 @@ async def run_turn(request, session_id, p, text=None, language=None, audio=None)
     timings.update(result["timings_ms"])
     timings["end_to_response_ready"] = round((time.perf_counter() - start) * 1000, 2)
     return {**result, "event": "turn_completed", "transcript": text, "reply": reply,
+            "input_sentiment": mood,
             "detected_input_language": detected, "requested_output_language": output_language,
             "timings_ms": timings, "request_id": request.state.request_id,
             "streaming_audio": False}
@@ -123,7 +128,9 @@ def capabilities(request: Request, p=Depends(authenticate)):
                     "audio_streaming": False}, "analysis": settings.analysis_backend,
             "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
                              "languages": ["te-IN"], "label": getattr(standard, "label", "Standard Telugu voice"),
-                             "delivery_profiles": ["calm", "natural"], "default_delivery": "calm", "voice_cloning": False},
+                             "delivery_profiles": ["calm", "natural", "warm", "empathetic"], "default_delivery": "calm", "voice_cloning": False},
+            "sentiment": {"configured": bool(settings.ollama_model), "backend": "local_ollama_text_polarity",
+                          "quality_validated": False, "moods": ["off", "auto", "calm", "warm", "empathetic"]},
             "release_status": "unvalidated", "transport": "push_to_talk_websocket_prototype"}
 
 
@@ -179,31 +186,35 @@ def create_session(body: SessionCreate, request: Request, p=Depends(authenticate
 async def text_preview(body: TextTurn, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator", "enroller")
     timings = {}
+    with timed("sentiment", timings):
+        mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
+                                  body.text, body.language_code, body.mood)
+    tone_options = {"delivery_intent":mood["selected_mood"]} if body.mood != "off" else {}
     with timed("llm", timings):
         try:
             reply = await asyncio.wait_for(request.app.state.providers.llm.respond(
-                body.text, body.language_code, [], p.tenant_id), request.app.state.settings.model_timeout_seconds)
+                body.text, body.language_code, [], p.tenant_id, **tone_options), request.app.state.settings.model_timeout_seconds)
         except TimeoutError:
             raise HTTPException(504, "LLM timed out") from None
     return {"reply": reply, "language_code": body.language_code, "timings_ms": timings,
-            "synthetic_voice_generated": False}
+            "synthetic_voice_generated": False, "input_sentiment": mood}
 
 
 @router.post("/sessions/{session_id}/turn")
 async def text_turn(session_id: str, body: TextTurn, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator")
-    return await run_turn(request, session_id, p, text=body.text, language=body.language_code)
+    return await run_turn(request, session_id, p, text=body.text, language=body.language_code, mood_mode=body.mood)
 
 
 @router.post("/sessions/{session_id}/audio")
 async def audio_turn(session_id: str, request: Request, file: UploadFile = File(...),
-                     language_code: Locale | None = Form(None), p=Depends(authenticate)):
+                     language_code: Locale | None = Form(None), mood: Mood = Form("off"), p=Depends(authenticate)):
     require_role(p, "admin", "operator")
     raw = await file.read(request.app.state.settings.max_upload_bytes + 1)
     await file.close()
     if len(raw) > request.app.state.settings.max_upload_bytes:
         raise HTTPException(413, "Audio exceeds upload limit")
-    return await run_turn(request, session_id, p, audio=raw, language=language_code)
+    return await run_turn(request, session_id, p, audio=raw, language=language_code, mood_mode=mood)
 
 
 @router.post("/sessions/{session_id}/interrupt")

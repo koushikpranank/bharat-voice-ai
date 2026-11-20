@@ -37,7 +37,7 @@ def create_app(settings=None, providers=None):
     app.add_middleware(BodyLimitMiddleware, maximum=settings.max_upload_bytes + 65536)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
                        allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
-                       expose_headers=["X-Request-ID"])
+                       expose_headers=["X-Request-ID", "X-Delivery-Profile", "X-Text-Sentiment", "X-Sentiment-Status", "X-Mood-Method"])
 
     @app.middleware("http")
     async def envelope(request: Request, call_next):
@@ -91,6 +91,8 @@ def create_app(settings=None, providers=None):
     app.include_router(sessions_router)
     from apps.api.research_lab import router as research_router
     app.include_router(research_router)
+    from apps.api.sentiment import router as sentiment_router
+    app.include_router(sentiment_router)
     return app
 
 

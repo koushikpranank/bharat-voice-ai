@@ -30,7 +30,7 @@ class StandardTeluguVoice:
         if not text.strip():
             raise HTTPException(422, "Enter Telugu text to speak")
         if delivery not in DELIVERIES:
-            raise HTTPException(422, "Choose calm or natural delivery")
+            raise HTTPException(422, "Choose a supported delivery profile")
         async with self.lock:
             return await asyncio.to_thread(self._synthesize, text.strip(), delivery)
 
@@ -42,7 +42,8 @@ class StandardTeluguVoice:
             if self.voice is None:
                 self.voice = PiperVoice.load(str(self.path), use_cuda=False)
             profile = DELIVERIES[delivery]
-            length = CALM_LENGTH_SCALES[self.voice_name] if delivery == "calm" else profile.length_scale
+            length = (CALM_LENGTH_SCALES[self.voice_name]*profile.length_scale/DELIVERIES["calm"].length_scale
+                      if delivery != "natural" else profile.length_scale)
             config = SynthesisConfig(length_scale=length, noise_scale=profile.noise_scale,
                                      noise_w_scale=profile.noise_w_scale, volume=profile.volume)
             chunks = list(self.voice.synthesize(text, syn_config=config))

@@ -1,0 +1,66 @@
+{
+  "kind": "small_authored_smoke_not_native_benchmark",
+  "cases": [
+    {
+      "language": "te-IN",
+      "expected": "positive",
+      "observed": "positive",
+      "status": "classified"
+    },
+    {
+      "language": "te-IN",
+      "expected": "negative",
+      "observed": "negative",
+      "status": "classified"
+    },
+    {
+      "language": "kn-IN",
+      "expected": "positive",
+      "observed": "positive",
+      "status": "classified"
+    },
+    {
+      "language": "kn-IN",
+      "expected": "negative",
+      "observed": "negative",
+      "status": "classified"
+    },
+    {
+      "language": "ml-IN",
+      "expected": "positive",
+      "observed": "positive",
+      "status": "classified"
+    },
+    {
+      "language": "ml-IN",
+      "expected": "negative",
+      "observed": "negative",
+      "status": "classified"
+    },
+    {
+      "language": "hi-IN",
+      "expected": "positive",
+      "observed": "positive",
+      "status": "classified"
+    },
+    {
+      "language": "hi-IN",
+      "expected": "negative",
+      "observed": "negative",
+      "status": "classified"
+    },
+    {
+      "language": "ta-IN",
+      "expected": "positive",
+      "observed": "positive",
+      "status": "classified"
+    },
+    {
+      "language": "ta-IN",
+      "expected": "negative",
+      "observed": "negative",
+      "status": "classified"
+    }
+  ],
+  "quality_validated": false
+}

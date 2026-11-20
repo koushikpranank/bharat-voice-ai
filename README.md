@@ -18,6 +18,7 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 - [Scratch-model training, decisions and scaling](docs/TRAINING.md)
 - [Model lab and cross-language integration](docs/MODEL_LAB.md)
 - [Central speech dataset catalogue](research/DATASETS.md)
+- [Human voice quality, neural vocoder and mood controls](docs/HUMAN_VOICE_AND_MOOD.md)
 
 ## Open the prepared project
 

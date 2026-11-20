@@ -131,3 +131,12 @@ datasets:
     license: explicit_speaker_and_recording_agreement
     access: not_collected
     notes: Same consenting speaker across languages, stable global IDs, exact transcripts, held-out speakers. Essential evidence that monolingual corpora cannot supply alone.
+  - id: indic_sentiment
+    name: AI4Bharat IndicSentiment
+    source: https://huggingface.co/datasets/ai4bharat/IndicSentiment
+    repository: ai4bharat/IndicSentiment
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: text_sentiment_evaluation_only
+    license: not_specified_in_card_review_required
+    access: public_metadata_terms_review_before_use
+    notes: Translated product/service reviews with polarity labels. Public repository has validation/test splits, not expressive audio. Do not use it to train the voice model or treat review accuracy as conversational emotion accuracy. Data not imported.

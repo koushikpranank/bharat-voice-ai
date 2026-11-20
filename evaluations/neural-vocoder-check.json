@@ -1,0 +1,12 @@
+{
+  "kind": "known_speech_reconstruction_not_text_or_voice_cloning",
+  "model": "nvidia/bigvgan_v2_24khz_100band_256x",
+  "revision": "c329ede9e9bbc100ddf5c91e2330a61921262370",
+  "sample_rate": 24000,
+  "input_seconds": 3.1573333333333333,
+  "output_seconds": 3.1573333333333333,
+  "inference_seconds": 16.98,
+  "log_mel_absolute_error": 0.09499700367450714,
+  "finite_audio": true,
+  "human_quality_validated": false
+}

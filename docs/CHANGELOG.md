@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Neural-vocoder pilot and mood-aware delivery
+
+Prepared 499 public native speech clips at 24 kHz across 64 corpus speaker groups, retaining source/license provenance and speaker/text/audio holdouts. Trained a new randomly initialized 826,237-parameter acoustic pilot for 1,000 CPU steps with 426 training clips, bounded feature caching, streaming normalization and balanced language/speaker sampling. Added the pinned pretrained MIT-licensed BigVGAN-v2 waveform generator and its exact Slaney log-magnitude frontend; old HTK-power checkpoints cannot be silently substituted. Real known-audio reconstruction and the complete acoustic-to-waveform diagnostic ran locally. Neither proves intelligible, identity-preserving human-like speech. Hindi remains untrained.
+
+Added local structured text sentiment, explicit mood overrides, calm fallback, mood-aware stock Telugu delivery and incoming-sentiment guidance for assistant replies. Recorded-voice synthesis reports matching-reference selection or neutral fallback; learned emotional speech is not claimed. Model lab now shows the current pilot, waveform-check record, 15-source catalogue and remaining gaps. All raw recordings, local weights, features and generated samples remain ignored. See [what works, decisions, exact commands and missing requirements](HUMAN_VOICE_AND_MOOD.md).
+
+Validation: 128 tests passed in the complete local Python suite; the final shared-context adjustment passed all 33 sentiment/reasoning checks. All 32 frontend tests, the production build, lint, formatting and frozen lock checks passed. Real local requests verified five-language polarity smoke cases, negative Telugu assistant tone and speech delivery, current Model lab data, known-audio neural reconstruction and the full acoustic-to-vocoder diagnostic. No visual browser inspection or human voice-quality acceptance was performed.
+
 ## 20 November 2026 — Scratch training and multilingual Model lab
 
 Added a centrally organized 14-source speech catalogue, public subset downloader with bounded archive ranges, source/license provenance, leakage-aware manifests and a newly initialized 400,545-parameter acoustic model. A real 500-step local run used 78 training clips; the prepared seed contains 119 clips across Telugu, Kannada, Malayalam and Tamil. Checkpoint resumption, local-model fine-tuning and explicitly unvalidated diagnostic inference were exercised. Aggregate evidence is versioned; source audio, private recordings and weights are not. Hindi remains untrained and the diagnostic waveform reconstruction is not a high-fidelity neural vocoder.
