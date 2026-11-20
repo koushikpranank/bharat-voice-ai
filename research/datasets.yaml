@@ -1,0 +1,133 @@
+version: 1
+checked_on: '2026-11-20'
+languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+datasets:
+  - id: openslr66
+    name: Google OpenSLR Telugu multi-speaker TTS
+    source: https://www.openslr.org/66/
+    languages: [te-IN]
+    role: primary_tts_seed
+    license: CC-BY-SA-4.0
+    access: public
+    resource: 66
+    prefix: te_in
+    speaker_group: middle_component_of_published_file_id
+    notes: Corpus speaker groups, not verified cross-corpus person identities. Retain Google attribution and share-alike terms.
+  - id: openslr79
+    name: Google OpenSLR Kannada multi-speaker TTS
+    source: https://www.openslr.org/79/
+    languages: [kn-IN]
+    role: primary_tts_seed
+    license: CC-BY-SA-4.0
+    access: public
+    resource: 79
+    prefix: kn_in
+    speaker_group: middle_component_of_published_file_id
+    notes: Published speaker groups; cross-corpus person linkage is unknown.
+  - id: openslr63
+    name: Google OpenSLR Malayalam multi-speaker TTS
+    source: https://www.openslr.org/63/
+    languages: [ml-IN]
+    role: primary_tts_seed
+    license: CC-BY-SA-4.0
+    access: public
+    resource: 63
+    prefix: ml_in
+    speaker_group: middle_component_of_published_file_id
+    notes: Published speaker groups; cross-corpus person linkage is unknown.
+  - id: openslr65
+    name: Google OpenSLR Tamil multi-speaker TTS
+    source: https://www.openslr.org/65/
+    languages: [ta-IN]
+    role: primary_tts_seed
+    license: CC-BY-SA-4.0
+    access: public
+    resource: 65
+    prefix: ta_in
+    speaker_group: middle_component_of_published_file_id
+    notes: Published speaker groups; cross-corpus person linkage is unknown.
+  - id: indicvoices_r
+    name: AI4Bharat IndicVoices-R
+    source: https://huggingface.co/datasets/ai4bharat/indicvoices_r
+    repository: ai4bharat/indicvoices_r
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: primary_tts_scale
+    license: CC-BY-4.0
+    access: gated_contact_sharing
+    notes: Restored multi-speaker speech; account holder must accept upstream access conditions. Restoration can alter fine acoustic detail.
+  - id: rasa
+    name: AI4Bharat Rasa
+    source: https://huggingface.co/datasets/ai4bharat/Rasa
+    repository: ai4bharat/Rasa
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: expressive_tts
+    license: CC-BY-4.0
+    access: gated_contact_sharing
+    notes: Labelled styles and emotions are training annotations, not permission to infer a user's mental state. Resolve actual language subsets before import.
+  - id: indicvoices
+    name: AI4Bharat IndicVoices
+    source: https://huggingface.co/datasets/ai4bharat/IndicVoices
+    repository: ai4bharat/IndicVoices
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: conversational_robustness
+    license: CC-BY-4.0
+    access: gated_contact_sharing
+    notes: "Read, extempore and conversation; clean and align before TTS. Overlaps the restored family: never independently split derivatives."
+  - id: syspin
+    name: IISc SYSPIN and LIMMITS family
+    source: https://vaani.iisc.ac.in/dataset/syspindataset
+    languages: [te-IN, kn-IN, hi-IN]
+    role: clean_tts_scale
+    license: CC-BY-4.0_with_upstream_terms
+    access: upstream_terms_and_download_form
+    notes: Same data family as LIMMITS releases; do not double-count. Review release-specific terms and challenge speaker exclusions.
+  - id: indictts
+    name: IIT Madras IndicTTS
+    source: https://www.iitm.ac.in/donlab/indictts/database
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: clean_tts_candidate
+    license: custom_IndicTTS_agreement_review_required
+    access: agreement_required
+    notes: Original database agreement governs; do not replace it with a downstream model-card license claim. Keep source-specific notices.
+  - id: kathbath
+    name: AI4Bharat Kathbath
+    source: https://huggingface.co/datasets/ai4bharat/Kathbath
+    repository: ai4bharat/Kathbath
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: asr_and_speaker_robustness
+    license: review_original_card_and_raw_text_terms
+    access: gated_contact_sharing
+    notes: ASR-first corpus; packaging and source-text rights differ. Not automatically high-fidelity TTS training material.
+  - id: common_voice
+    name: Mozilla Common Voice scripted speech
+    source: https://commonvoice.mozilla.org/en/datasets
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: accent_robustness
+    license: CC0-1.0_per_selected_release
+    access: release_specific_Mozilla_Data_Collective_access
+    notes: Pin a release and check locale availability. Client IDs are dataset identifiers, not real-world identity. Reject noisy/misaligned TTS samples.
+  - id: fleurs
+    name: Google FLEURS
+    source: https://huggingface.co/datasets/google/fleurs
+    repository: google/fleurs
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: evaluation_only
+    license: CC-BY-4.0
+    access: public
+    notes: Reserve for evaluation; no verified speaker identifier for cross-language identity claims. Do not train on the reserved benchmark.
+  - id: ravdess
+    name: RAVDESS emotional speech
+    source: https://zenodo.org/records/1188976
+    languages: [en-US]
+    role: optional_noncommercial_expressivity_research
+    license: CC-BY-NC-SA-4.0
+    access: public_restricted_use
+    notes: English, not target Indic languages; excluded from default/commercial training mix.
+  - id: bilingual_pilot
+    name: Direct permissioned bilingual reference and evaluation recordings
+    source: internal_collection_required
+    languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    role: cross_language_identity_validation
+    license: explicit_speaker_and_recording_agreement
+    access: not_collected
+    notes: Same consenting speaker across languages, stable global IDs, exact transcripts, held-out speakers. Essential evidence that monolingual corpora cannot supply alone.

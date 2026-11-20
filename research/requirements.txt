@@ -1,0 +1,3 @@
+# Install the PyTorch wheel appropriate to the machine separately.
+torch==2.8.0
+scipy==1.15.3

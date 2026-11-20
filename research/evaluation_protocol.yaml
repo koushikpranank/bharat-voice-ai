@@ -1,0 +1,35 @@
+version: 1
+languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+directions: all_ordered_pairs_excluding_same_language
+current_passed_directions: []
+splits:
+  by: global_speaker_identity_when_available
+  also_separate: [exact_normalized_text, canonical_audio_hash, derivative_dataset_family]
+  current_limit: Corpus speaker groups have no verified cross-corpus person linkage.
+reference:
+  seconds: [3, 10]
+  single_speaker: true
+  exact_transcript: true
+  different_utterance_from_target: true
+test_content:
+  - neutral_statements
+  - polite_acknowledgments
+  - questions_and_turn_endings
+  - names_numbers_dates_currency
+  - English_Indic_code_switching
+  - dialects_and_channel_variation
+metrics:
+  naturalness: blinded_native_speaker_MOS_with_confidence_intervals
+  naturalness_target: 4.3
+  pronunciation: native_review_and_independent_ASR_WER_CER
+  word_accuracy_target_percent: 98
+  identity: native_listener_ABX_and_independent_embedding_calibrated_for_language_pair
+  prosody: pitch_contours_duration_pause_timing_loudness_not_emotion_inference
+  latency: actual_end_of_turn_to_first_audible_p50_p95
+  resources: peak_GPU_memory_RTF_and_audio_seconds_per_GPU_hour
+rules:
+  - Software_contract_tests_do_not_validate_voice_quality.
+  - Training_loss_does_not_measure_naturalness_or_identity.
+  - Same_language_success_does_not_validate_cross_language_transfer.
+  - Do_not_invent_identity_thresholds_or_missing_language_scores.
+  - Emotion_labels_describe_training_annotations_not_a_users_mental_state.

@@ -1,0 +1,49 @@
+version: 1
+candidates:
+  - id: bharat_scratch
+    role: owned_research_model
+    initialization: random
+    architecture: reference_conditioned_rectified_flow_transformer
+    target_languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    quality: unvalidated
+    local_mode: small_CPU_training_and_pipeline_verification
+    reason: Implements a genuinely new acoustic model and scaling path without presenting a pretrained model as trained from scratch.
+  - id: maya2_native
+    repository: maya-research/maya2-native
+    source: https://github.com/MayaResearch/maya2-native
+    role: pretrained_cross_language_benchmark_and_optional_GPU_worker
+    license_reported: Apache-2.0
+    target_languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    hardware: Linux_CUDA_12_8_at_least_8GB_per_upstream_peak_9_2GB_at_one_seat
+    local_compatible: false
+    reason: Upstream documents reference-conditioned cross-language cloning in all target languages. Reported metrics must be independently reproduced.
+  - id: indicf5
+    repository: ai4bharat/IndicF5
+    source: https://github.com/AI4Bharat/IndicF5
+    role: pretrained_Indic_reference_TTS_comparison
+    access: gated
+    target_languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    reason: Existing adapter and language coverage; cross-language identity needs its own validation, and current user has no gated access.
+  - id: clf5_2
+    repository: QingyuLiu1/Cross-Lingual_F5-TTS_2
+    source: https://github.com/QingyuLiu0521/Cross-Lingual_F5-TTS_2
+    role: research_method_reference_not_drop_in_Indic_model
+    output_languages_documented: [en, zh]
+    reason: Useful transcript-free conditioning research, but published checkpoint does not establish the requested Indic target-language coverage.
+  - id: indic_parler
+    repository: ai4bharat/indic-parler-tts
+    source: https://huggingface.co/ai4bharat/indic-parler-tts
+    role: expressive_stock_voice_quality_comparison
+    reason: Natural-language style control and Indic coverage do not establish arbitrary enrolled-speaker cloning. Do not substitute named voices for a clone.
+  - id: indic_speak
+    repository: bodhan-ai/indic-speak
+    source: https://huggingface.co/bodhan-ai/indic-speak
+    role: stock_voice_naturalness_comparison_not_cloning
+    reason: Upstream explicitly states that the release does not support voice cloning, despite broad Indic-language coverage.
+  - id: volt_tts
+    repository: openarcane/Volt-TTS
+    source: https://huggingface.co/openarcane/Volt-TTS
+    role: alternative_pretrained_preview_to_benchmark
+    license_reported: Apache-2.0
+    target_languages: [te-IN, kn-IN, ml-IN, hi-IN, ta-IN]
+    reason: Model card claims Indic voice cloning, but it is a preview. Do not rank above independently measured candidates or confuse the base Qwen checkpoint with its Indic adaptation.

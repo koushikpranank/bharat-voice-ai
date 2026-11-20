@@ -1,0 +1,19 @@
+name: bharat-scratch-pilot
+initialization: random
+sample_rate: 24000
+n_fft: 1024
+hop_length: 256
+n_mels: 100
+hidden: 384
+heads: 6
+layers: 12
+max_text_tokens: 1536
+max_frames: 1600
+batch_size: 8
+steps: 200000
+learning_rate: 0.0001
+seed: 1729
+eval_every: 1000
+device: cuda
+quality_status: research_training_not_validated
+# Profile memory, throughput, convergence and data hours before reserving a long GPU run.

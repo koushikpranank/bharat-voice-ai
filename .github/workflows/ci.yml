@@ -14,7 +14,7 @@ jobs:
         with:
           version: '0.13.9'
       - run: uv sync --frozen --extra dev --python 3.11
-      - run: uv run ruff check apps/api services packages tests scripts infra/migrations
+      - run: uv run ruff check apps/api services packages tests scripts research infra/migrations
       - run: uv run pytest -q
       - name: Verify migration from empty database
         run: |
@@ -37,3 +37,13 @@ jobs:
       - run: npm test
       - run: npm run format:check
       - run: npm audit --audit-level=high
+  research:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.9'
+      - run: uv sync --frozen --extra dev --python 3.11
+      - run: uv pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: .venv/bin/python -m pytest tests/test_research_model.py -q

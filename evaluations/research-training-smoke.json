@@ -1,0 +1,48 @@
+{
+  "kind": "real_public_speech_training_pipeline_verification_not_voice_quality",
+  "checked_on": "2026-11-20",
+  "initialization": "random",
+  "parameter_count": 400545,
+  "steps": 500,
+  "data": {
+    "kind": "bounded_real_speech_research_seed",
+    "last_prepare_archive_bytes": 0,
+    "transfer_note": "Last preparation reused cached clips; zero is not the historical download total.",
+    "dataset_ids": [
+      "openslr66",
+      "openslr79",
+      "openslr63",
+      "openslr65"
+    ],
+    "language_counts": {
+      "te-IN": 29,
+      "kn-IN": 30,
+      "ml-IN": 30,
+      "ta-IN": 30
+    },
+    "audio_seconds": 382.49,
+    "speaker_groups": 24,
+    "splits": {
+      "train": 78,
+      "validation": 20,
+      "test": 20
+    },
+    "excluded_for_leakage_or_duplicates": 1,
+    "untrained_target_languages": [
+      "hi-IN"
+    ],
+    "quality_validated": false,
+    "cross_corpus_person_linkage_verified": false
+  },
+  "training_loss_mean_first_50": 2.352385914325714,
+  "training_loss_mean_last_50": 1.3668443441390992,
+  "last_validation_flow_loss": 1.2400509119033813,
+  "checkpoint_sha256": "35b31f21ca54fab237b0825ab158c070b625d1b93120276db12c21765409431a",
+  "resume_exercised": true,
+  "finetuning_exercised": true,
+  "diagnostic_cross_language_sampling_exercised": true,
+  "intelligibility_validated": false,
+  "identity_validated": false,
+  "human_quality_scores": null,
+  "passed_cross_language_pairs": []
+}
