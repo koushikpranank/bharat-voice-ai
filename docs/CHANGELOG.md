@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — GPU model artifact build
+
+Built an isolated CUDA training environment and profiled the laptop's RTX 3050. Prepared 2,304 public clips (2.2 hours) from 157 corpus speaker groups, with 2,132 eligible training utterances after splits and distinct-reference checks. A newly initialized 4,926,393-parameter model completed 5,000 GPU steps in 23.8 minutes. Added a pinned phonetic frontend, padding-invariant reference encoding, a coarse monotonic text hint, conditioning dropout/guidance, reference-consistency training, mixed precision, gradient accumulation, fixed-seed validation, exclusive run locks and best-checkpoint retention. CUDA resume and fine-tuning were exercised separately without changing the exported model.
+
+Exported a reusable model artifact with configuration, checksum/provenance manifest and model card; added repeatable setup/build/sample/ASR-check scripts. Model lab shows the built artifact and an admin/workspace-scoped preview of actual public-reference research audio. Independent requested-text ASR diagnostics failed on the generated samples; the matched original/vocoder reconstruction remained much more recognizable. The model is explicitly not ready for normal voice use. Hindi, human-like quality, speaker identity and learned emotional speech remain unachieved. Weights, recordings, GPU environment and generated audio stay local. See [the build and measured result](GPU_MODEL_BUILD.md).
+
+Validation: 140 Python tests, 32 frontend tests, production build, formatting, Python lint and PowerShell parsing checks passed. Live studio requests verified the artifact, failed-check label, protected preview and working standard voice. Software checks are separate from the failed speech-quality proxy.
+
 ## 20 November 2026 — Neural-vocoder pilot and mood-aware delivery
 
 Prepared 499 public native speech clips at 24 kHz across 64 corpus speaker groups, retaining source/license provenance and speaker/text/audio holdouts. Trained a new randomly initialized 826,237-parameter acoustic pilot for 1,000 CPU steps with 426 training clips, bounded feature caching, streaming normalization and balanced language/speaker sampling. Added the pinned pretrained MIT-licensed BigVGAN-v2 waveform generator and its exact Slaney log-magnitude frontend; old HTK-power checkpoints cannot be silently substituted. Real known-audio reconstruction and the complete acoustic-to-waveform diagnostic ran locally. Neither proves intelligible, identity-preserving human-like speech. Hindi remains untrained.

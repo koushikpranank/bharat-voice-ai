@@ -69,15 +69,18 @@ def test_bounded_feature_cache_matches_full_corpus_statistics(tmp_path):
     config = {"sample_rate":rate,"n_fft":512,"hop_length":200,"n_mels":8,
               "max_frames":100,"max_text_tokens":100,"feature_cache_size":1,
               "sampling":"language_speaker_balanced"}
-    for i in range(4):
+    for i in range(5):
         waveform = .1*torch.sin(2*torch.pi*(100+30*i)*torch.arange(8000)/rate)
         path = tmp_path/f"{i}.wav"
         sf.write(path, waveform.numpy(), rate, subtype="FLOAT")
-        full.append(features(waveform))
+        if i < 4:
+            full.append(features(waveform))
         rows.append({"audio_path":str(path),"text":"hi","speaker_id":f"s{i//2}",
-                     "audio_sha256":str(i),"language_code":["te-IN","kn-IN"][i//2]})
+                     "audio_sha256":str(i),"language_code":["te-IN","kn-IN","te-IN"][i//2]})
     dataset = SpeechSet(rows, config, features)
     assert len(dataset.cache) <= 1
+    assert len(dataset.eligible) == 4
+    assert set(dataset.groups) == {"s0","s1"}
     assert all("mel" not in sample for sample in dataset.samples)
     assert torch.allclose(dataset.mean, torch.cat(full).mean(0), atol=1e-5)
     assert torch.allclose(dataset.std, torch.cat(full).std(0).clamp(min=.1), atol=1e-5)
@@ -98,3 +101,69 @@ def test_neural_vocoder_frontend_matches_official_formula_and_rejects_legacy_fea
     assert expected.shape[1] == 100
     with pytest.raises(ValueError,match="incompatible"):
         validate_frontend({"sample_rate":16000,"n_fft":512,"hop_length":200,"n_mels":80})
+
+
+def test_reference_embedding_is_invariant_to_batch_padding_in_new_model():
+    from research.model import ReferenceEncoder
+    encoder = ReferenceEncoder(8,16,strict_masking=True).eval()
+    audio = torch.randn(1,12,8)
+    padded = torch.cat([audio,torch.randn(1,17,8)*100],dim=1)
+    lengths = torch.tensor([12])
+    assert torch.allclose(encoder(audio,lengths),encoder(padded,lengths),atol=1e-6)
+
+
+def test_guidance_changes_sampling_without_changing_predicted_duration():
+    config={"hidden":16,"heads":2,"layers":1,"n_mels":8,"max_text_tokens":32,"max_frames":32,
+            "strict_reference_masking":True,"guidance_scale":1.,"monotonic_text_hint":True}
+    model = BharatFlow(config,2).eval()
+    text,language,ref,lengths = torch.tensor([encode_text("hello")]),torch.tensor([0]),torch.randn(1,12,8),torch.tensor([12])
+    torch.manual_seed(1729)
+    plain,first_lengths = model.sample(text,language,ref,lengths,steps=4)
+    config["guidance_scale"] = 2.
+    torch.manual_seed(1729)
+    guided,second_lengths = model.sample(text,language,ref,lengths,steps=4)
+    assert torch.equal(first_lengths,second_lengths)
+    assert torch.isfinite(guided).all()
+    assert not torch.allclose(plain,guided)
+
+
+@pytest.mark.parametrize(("text","locale"),[("నమస్కారం","te-IN"),("ನಮಸ್ಕಾರ","kn-IN"),("നമസ്കാരം","ml-IN"),("नमस्ते","hi-IN"),("வணக்கம்","ta-IN")])
+def test_pinned_phonetic_frontend_handles_all_configured_native_scripts(text,locale):
+    pytest.importorskip("piper")
+    from research.text import tokenize
+    encoded = tokenize(text,locale,{"text_frontend":"espeak_ipa_bytes"})
+    assert encoded[0] == 1 and encoded[-1] == 2
+    phonetic = bytes(value-3 for value in encoded[1:-1]).decode("utf-8")
+    assert phonetic.strip()
+    assert phonetic != text
+    assert tokenize(text,locale,{}) == encode_text(text)
+
+
+def test_cpu_path_rejects_cuda_only_precision_before_training():
+    from research.training import compute_settings
+    with pytest.raises(ValueError,match="CUDA"):
+        compute_settings({"precision":"bfloat16"},torch.device("cpu"))
+    with pytest.raises(ValueError,match="accumulation"):
+        compute_settings({"gradient_accumulation":0},torch.device("cpu"))
+
+
+def test_fixed_validation_is_repeatable_and_preserves_training_random_state():
+    import random
+
+    from research.training import evaluate
+    config={"hidden":16,"heads":2,"layers":1,"n_mels":8,"max_text_tokens":32,"max_frames":32,
+            "batch_size":2,"evaluation_seed":123,"evaluation_batches":2}
+    class EvaluationBatch:
+        def batch(self,*_):
+            random.random()
+            return {"target":torch.randn(2,20,8),"target_lengths":torch.tensor([20,15]),
+                    "reference":torch.randn(2,12,8),"reference_lengths":torch.tensor([12,9]),
+                    "text":torch.tensor([encode_text("hello"),encode_text("world")]),
+                    "language":torch.tensor([0,1]),"speaker":torch.tensor([0,1])}
+    model = BharatFlow(config,2)
+    python_before, torch_before = random.getstate(), torch.get_rng_state().clone()
+    first = evaluate(model,EvaluationBatch(),{},config,torch.device("cpu"),torch.float32,False)
+    second = evaluate(model,EvaluationBatch(),{},config,torch.device("cpu"),torch.float32,False)
+    assert first == second
+    assert random.getstate() == python_before
+    assert torch.equal(torch.get_rng_state(),torch_before)

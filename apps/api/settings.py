@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     enable_experimental_cross_language: bool = False
     research_root: Path = Path("data/research")
     research_tenant_id: str = "local"
+    research_artifact_path: str = ""
     standard_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")
     model_timeout_seconds: int = 180
     analysis_backend: str = "basic"

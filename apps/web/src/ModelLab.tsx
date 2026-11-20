@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Api } from "./api";
+import { AudioPreview } from "./Recorder";
 
 type Lab = {
   datasets: {
@@ -31,15 +32,44 @@ type Lab = {
     untrained_languages: string[];
     feature_kind: string;
     sampling: string;
+    gpu_name?: string;
+    precision?: string;
+    effective_batch_size?: number;
   }[];
   cross_language_pairs: { reference: string; output: string; status: string }[];
   scratch_deployment_ready: boolean;
   vocoder_check: { finite_audio: boolean; sample_rate: number } | null;
+  artifact: {
+    name: string;
+    selected_checkpoint_step: number;
+    training_steps_completed: number;
+    parameters: number;
+    asr_diagnostic_status?: string;
+  } | null;
+  preview: {
+    target_text: string;
+    target_language: string;
+    reference_language: string;
+    quality_status: string;
+  } | null;
 };
 
 export function ModelLab({ api }: { api: Api }) {
   const [lab, setLab] = useState<Lab | null>(null),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [audio, setAudio] = useState<Blob | null>(null),
+    [previewBusy, setPreviewBusy] = useState(false);
+  async function loadPreview() {
+    setPreviewBusy(true);
+    try {
+      setAudio(await api.blob("/v1/research/preview"));
+      setError("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Preview unavailable");
+    } finally {
+      setPreviewBusy(false);
+    }
+  }
   async function refresh(signal?: AbortSignal) {
     try {
       const data = await api.request<Lab>(
@@ -50,6 +80,7 @@ export function ModelLab({ api }: { api: Api }) {
       );
       if (!signal?.aborted) {
         setLab(data);
+        setAudio(null);
         setError("");
       }
     } catch (e) {
@@ -94,6 +125,12 @@ export function ModelLab({ api }: { api: Api }) {
                     {run.status.replaceAll("_", " ")} ·{" "}
                     {run.feature_kind?.replaceAll("_", " ")}
                   </p>
+                  {run.gpu_name && (
+                    <p className="muted">
+                      {run.gpu_name} · {run.precision} · Effective batch{" "}
+                      {run.effective_batch_size}
+                    </p>
+                  )}
                   <p>
                     Training loss: {run.last_train_loss?.toFixed(3)} · Held-out
                     acoustic flow loss: {run.validation_flow_loss?.toFixed(3)}
@@ -136,6 +173,53 @@ export function ModelLab({ api }: { api: Api }) {
               </>
             )}
             <h3>Cross-language acceptance</h3>
+            {lab.artifact && (
+              <article className="recording-item">
+                <h3>Built model artifact</h3>
+                <p>
+                  {lab.artifact.name} ·{" "}
+                  {lab.artifact.parameters.toLocaleString()} parameters
+                </p>
+                <p>
+                  Selected checkpoint: {lab.artifact.selected_checkpoint_step}{" "}
+                  steps. Training run: {lab.artifact.training_steps_completed}{" "}
+                  steps.
+                </p>
+                <p className="muted">
+                  Packaged research candidate. Human voice quality and identity
+                  remain unvalidated.
+                </p>
+                {lab.artifact.asr_diagnostic_status ===
+                  "requested_text_mismatch" && (
+                  <p className="notice">
+                    Speech checks found poor matching of the requested words.
+                    This model is not ready for normal voice use.
+                  </p>
+                )}
+              </article>
+            )}
+            {lab.preview && (
+              <article className="recording-item">
+                <h3>Listen to the trained model</h3>
+                <p className="muted">
+                  Public {lab.preview.reference_language} reference →{" "}
+                  {lab.preview.target_language} target. This is experimental
+                  model output; pronunciation and voice identity may be
+                  inaccurate.
+                </p>
+                <p lang={lab.preview.target_language}>
+                  {lab.preview.target_text}
+                </p>
+                <button
+                  className="secondary"
+                  disabled={previewBusy}
+                  onClick={() => void loadPreview()}
+                >
+                  {previewBusy ? "Loading preview…" : "Load research preview"}
+                </button>
+                <AudioPreview blob={audio} />
+              </article>
+            )}
             {lab.vocoder_check?.finite_audio && (
               <p>
                 Neural waveform synthesis checked at{" "}

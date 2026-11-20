@@ -1,0 +1,19 @@
+{
+  "kind": "independent_ASR_proxy_not_human_voice_quality",
+  "recognizer": "local_faster_whisper",
+  "normalization": "NFC_casefold_punctuation_removed_CER_excludes_spaces",
+  "cases": [
+    {
+      "name": "same_language_te_vocoder_reconstruction",
+      "language_code": "te-IN",
+      "status": "transcribed",
+      "character_error_rate": 0.03225806451612903,
+      "word_error_rate": 0.6666666666666666,
+      "expected_characters": 31,
+      "recognized_characters": 30
+    }
+  ],
+  "human_quality_validated": false,
+  "identity_validated": false,
+  "notes": "ASR can hallucinate or miss native spelling. Baseline recordings and native listening remain required."
+}

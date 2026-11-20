@@ -1,5 +1,7 @@
 # Delivery status — 19 November 2026
 
+**GPU build update, 20 November:** a new 4,926,393-parameter phonetic model completed 5,000 steps on the laptop GPU and was exported to `data/models/bharat-flow-v4/`. The public store now contains 2,304 clips (2.2 hours) from 157 corpus speaker groups. Independent requested-text ASR diagnostics failed on the generated samples; original and known-audio vocoder baselines were much more recognizable. Model lab displays this failure and an explicitly experimental preview. Human-like cloning, Hindi and learned emotional speech remain unachieved. See [the model artifact, build commands and measured result](GPU_MODEL_BUILD.md).
+
 **Human voice and mood update, 20 November:** the new 24 kHz pilot uses a larger 499-clip public seed and a compatible pretrained neural vocoder, checked on real known speech. Training now uses bounded feature caching and balanced language/speaker sampling. The studio includes local text sentiment, explicit mood overrides, stock-voice delivery controls and assistant tone guidance. Hindi training, learned expressive speech, human-like quality and cross-language identity acceptance remain unachieved. See [what changed, why and how to reproduce it](HUMAN_VOICE_AND_MOOD.md). No paid GPU has been provisioned.
 
 **Earlier multilingual research extension:** the initial 400,545-parameter acoustic prototype completed 500 optimizer steps with the legacy 16 kHz/Griffin-Lim pipeline. Its checkpoints remain available locally. The compatible pretrained GPU comparison worker is prepared but not run.

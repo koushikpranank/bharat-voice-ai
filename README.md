@@ -19,6 +19,7 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 - [Model lab and cross-language integration](docs/MODEL_LAB.md)
 - [Central speech dataset catalogue](research/DATASETS.md)
 - [Human voice quality, neural vocoder and mood controls](docs/HUMAN_VOICE_AND_MOOD.md)
+- [Build and use the GPU model artifact](docs/GPU_MODEL_BUILD.md)
 
 ## Open the prepared project
 

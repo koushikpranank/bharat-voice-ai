@@ -1,5 +1,7 @@
 # Training a multilingual voice model
 
+**Latest build:** see [the v4 CUDA model artifact and measured speech result](GPU_MODEL_BUILD.md). It completed 5,000 GPU steps and can be loaded for diagnostic inference, but its independent requested-text checks failed. This is a real model build, not human-like voice-quality acceptance.
+
 **Current revision:** [the 24 kHz neural-vocoder pilot and mood-aware workflow](HUMAN_VOICE_AND_MOOD.md) supersede the initial 16 kHz/Griffin-Lim prototype described below. Older checkpoints remain reproducible with their legacy frontend. The new acoustic model still starts randomly; its compatible waveform generator uses pretrained NVIDIA weights. Neither checkpoint has passed human voice-quality acceptance.
 
 The new research objective is reference-conditioned Telugu, Kannada, Malayalam, Hindi and Tamil speech, including a Telugu speaker's identity used with Kannada target text and the reverse direction. This extends the original guide's MVP scope. The original requirements are retained unchanged; the current user request authorizes this research extension.

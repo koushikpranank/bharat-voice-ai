@@ -3,6 +3,7 @@ import argparse
 import json
 import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -18,6 +19,7 @@ def main():
     parser.add_argument("--budget-mb-per-dataset", type=int, default=48)
     parser.add_argument("--sample-rate", type=int, choices=[16000,24000], default=16000)
     parser.add_argument("--max-seconds", type=float, default=6)
+    parser.add_argument("--workers", type=int, choices=[1,2,3,4], default=1)
     args = parser.parse_args()
     entries = {e["id"]: e for e in registry()["datasets"]}
     if not 2 <= args.speakers_per_archive <= 20 or not 2 <= args.clips_per_speaker <= 100:
@@ -26,14 +28,21 @@ def main():
         raise SystemExit("Use 1–30 second clips and an explicit 8–4096 MB per-dataset transfer budget")
     args.output.mkdir(parents=True, exist_ok=True)
     rows, transferred = [], 0
+    selected = []
     for name in args.datasets:
         entry = entries.get(name)
         if not entry or entry["role"] != "primary_tts_seed" or entry["access"] != "public":
             raise SystemExit(f"{name} is not an available public seed adapter; no access conditions are bypassed")
-        subset, size = fetch_openslr(entry, args.output, args.speakers_per_archive, args.clips_per_speaker,
-                                     args.budget_mb_per_dataset,args.sample_rate,args.max_seconds)
-        rows.extend(subset)
-        transferred += size
+        selected.append(entry)
+    if len(set(args.datasets)) != len(args.datasets):
+        raise SystemExit("Select each dataset only once")
+    def fetch(entry):
+        return fetch_openslr(entry, args.output, args.speakers_per_archive, args.clips_per_speaker,
+                              args.budget_mb_per_dataset,args.sample_rate,args.max_seconds)
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        for subset, size in pool.map(fetch, selected):
+            rows.extend(subset)
+            transferred += size
     splits = split_records(rows)
     manifests = args.output / "manifests"
     manifests.mkdir(exist_ok=True)

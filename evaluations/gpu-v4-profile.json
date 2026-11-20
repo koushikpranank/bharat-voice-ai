@@ -1,0 +1,16 @@
+{
+  "kind": "synthetic_worst_context_compute_profile_not_voice_quality",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "torch": "2.8.0+cu126",
+  "precision": "bfloat16",
+  "batch_size": 4,
+  "accumulation": 2,
+  "frames": 600,
+  "text_tokens": 768,
+  "parameters": 4928709,
+  "warm_step_seconds": 0.1631440999994993,
+  "peak_allocated_bytes": 359847424,
+  "peak_reserved_bytes": 392167424,
+  "config_sha256": "671dc0ab54ae154a6e362f243fca44c796ca92029afb04af684a632b0039db11",
+  "quality_validated": false
+}

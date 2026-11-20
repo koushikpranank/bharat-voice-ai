@@ -1,0 +1,84 @@
+{
+  "kind": "real_GPU_acoustic_model_build_not_human_voice_acceptance",
+  "date": "2026-11-20",
+  "parameters": 4926393,
+  "steps": 5000,
+  "initialization": "random",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "precision": "bfloat16",
+  "torch": "2.8.0+cu126",
+  "training_seconds": 1427.58,
+  "peak_gpu_allocated_bytes": 248478720,
+  "effective_batch_size": 8,
+  "source_fingerprints_verified": true,
+  "source_sha256": {
+    "model.py": "43a1afeda33ac9d7cf106c9fb533c3946d67a2a470ec355a64c9dabcec3e385e",
+    "training.py": "1b5e24bafa3c13ef7b7fada249cac457f84fe9712c73a99098623eb3253ed5b0",
+    "text.py": "bdf7c8f5ed32a30b33aecbe5d4a3c54a4ba8053532f1357f962449f69d285590"
+  },
+  "data": {
+    "kind": "bounded_real_speech_research_seed",
+    "dataset_ids": [
+      "openslr66",
+      "openslr79",
+      "openslr63",
+      "openslr65"
+    ],
+    "language_counts": {
+      "te-IN": 611,
+      "kn-IN": 527,
+      "ml-IN": 585,
+      "ta-IN": 581
+    },
+    "audio_seconds": 8002.08,
+    "speaker_groups": 157,
+    "splits": {
+      "train": 2133,
+      "validation": 64,
+      "test": 52
+    },
+    "excluded_for_leakage_or_duplicates": 55,
+    "untrained_target_languages": [
+      "hi-IN"
+    ],
+    "quality_validated": false,
+    "cross_corpus_person_linkage_verified": false,
+    "last_prepare_archive_bytes": 1397963299,
+    "transfer_note": "Per-invocation archive transfer; does not include earlier interrupted attempts or the CUDA environment."
+  },
+  "actual_training_clips": 2132,
+  "training_groups": 148,
+  "unpaired_rows_excluded": 1,
+  "train_loss_mean_first_100": 2.559384981393814,
+  "train_loss_mean_last_100": 0.6053999431431294,
+  "best_validation_flow_loss": 0.5049613676965237,
+  "artifact": {
+    "name": "bharat-flow-v4-phonetic-gpu",
+    "artifact_kind": "acoustic_research_candidate",
+    "model_file": "model.pt",
+    "model_sha256": "37d5c71ba2c881601cd0b5ba77f7a1b738534c4effcc50648a31de6706c99a94",
+    "selected_checkpoint_step": 5000,
+    "training_steps_completed": 5000,
+    "parameters": 4926393,
+    "training_data_manifest_sha256": "004d8c94076e8ff105b5718cba75e97d92fafc9f3264ea48d0a5aa457454401e",
+    "text_frontend": "espeak_ipa_bytes",
+    "feature_kind": "bigvgan_v2_24k_100",
+    "vocoder": "separate_pinned_BigVGAN_v2_24k_asset",
+    "untrained_languages": [
+      "hi-IN"
+    ],
+    "deployment_ready": false,
+    "human_quality_validated": false,
+    "identity_validated": false,
+    "emotional_speech_validated": false,
+    "weights_distribution_review": "pending_dataset_license_review",
+    "asr_diagnostic_status": "requested_text_mismatch",
+    "asr_diagnostic_cases": 2,
+    "training_run_name": "gpu-v4"
+  },
+  "CUDA_resume_exercised_in_separate_copy": true,
+  "CUDA_finetuning_exercised_in_separate_run": true,
+  "human_quality_validated": false,
+  "identity_validated": false,
+  "emotional_speech_validated": false
+}

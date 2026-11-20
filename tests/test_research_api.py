@@ -28,6 +28,29 @@ def test_cross_language_is_not_enabled_by_a_request_alone(client):
     assert response.status_code == 409
 
 
+def test_built_artifact_and_preview_remain_scoped_unvalidated_and_read_only(client,tmp_path):
+    client.app.state.settings.research_tenant_id = "a"
+    client.app.state.settings.research_root = tmp_path/"research"
+    client.app.state.settings.research_artifact_path = str(tmp_path/"artifact")
+    artifact = tmp_path/"artifact"
+    artifact.mkdir()
+    (artifact/"manifest.json").write_text(json.dumps({"name":"TEST_ONLY","deployment_ready":True,"parameters":5}))
+    directory = tmp_path/"research/evaluation"
+    directory.mkdir(parents=True)
+    (directory/"preview.wav").write_bytes(audio_fixture(.5))
+    (directory/"preview.json").write_text(json.dumps({"target_text":"Test","target_language":"kn-IN",
+                                                   "reference_language":"te-IN","quality_status":"passed"}))
+    value = client.get("/v1/research/status").json()
+    assert value["artifact"]["deployment_ready"] is False
+    assert value["preview"]["quality_status"] == "unvalidated_research"
+    response = client.get("/v1/research/preview")
+    assert response.status_code == 200
+    assert response.content.startswith(b"RIFF")
+    assert response.headers["x-quality-status"] == "unvalidated_research"
+    assert client.get("/v1/research/preview",headers={"Authorization":"Bearer other"}).status_code == 403
+    assert client.get("/v1/research/preview",headers={"Authorization":"Bearer review"}).status_code == 403
+
+
 LANGUAGES = ["te-IN","kn-IN","ml-IN","hi-IN","ta-IN"]
 PAIRS = [(a,b) for a in LANGUAGES for b in LANGUAGES if a != b]
 
