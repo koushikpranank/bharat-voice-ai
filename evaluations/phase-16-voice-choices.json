@@ -1,0 +1,41 @@
+{
+  "phase": 16,
+  "date": "2026-11-20",
+  "backend": "local Piper 1.8.0",
+  "checkpoint_revision": "7a6c333ec560f0e688371adc2fbb7bbe105028c6",
+  "default_voice": "venkatesh",
+  "choices": [
+    {
+      "id": "venkatesh",
+      "presentation": "male",
+      "default_pace": 1.4,
+      "live_greeting_duration_seconds": 1.9705215419501134,
+      "actual_model_header_matched_selection": true
+    },
+    {
+      "id": "padmavathi",
+      "presentation": "female",
+      "default_pace": 1.15,
+      "live_greeting_duration_seconds": 2.9722902494331067,
+      "live_two_sentence_duration_seconds": 4.339410430839003,
+      "actual_model_header_matched_selection": true
+    }
+  ],
+  "sample_rate_hz": 22050,
+  "live_audio_samples": 3,
+  "live_status_codes": [200, 200, 200],
+  "non_finite_samples": 0,
+  "near_full_scale_samples": 0,
+  "pitch_shift_applied": false,
+  "independent_asr_samples": 2,
+  "independent_asr_result": "spelling_and_punctuation_differences_observed",
+  "native_pronunciation_approved": false,
+  "relaxation_and_sweetness_human_review": "pending",
+  "software_verification": {
+    "python_tests_passed": 154,
+    "frontend_tests_passed": 32,
+    "production_build": "passed",
+    "formatting_and_lint": "passed"
+  },
+  "privacy": "Model weights, generated WAVs and local diagnostic files remain ignored. Only aggregate implementation evidence is versioned."
+}

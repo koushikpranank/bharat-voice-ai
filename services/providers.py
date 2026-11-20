@@ -127,9 +127,9 @@ class Providers:
     def __init__(self, settings):
         from services.reasoning import OllamaLLM
         from services.sentiment import LocalSentiment
-        from services.standard_voice.piper import StandardTeluguVoice
+        from services.standard_voice.library import StandardVoiceLibrary
         self.stt = WhisperSTT(settings) if settings.stt_backend == "faster-whisper" else UnavailableSTT()
         self.tts = WorkerTTS(settings)
-        self.standard_tts = StandardTeluguVoice(settings)
+        self.standard_tts = StandardVoiceLibrary(settings)
         self.llm = OllamaLLM(settings)
         self.sentiment = LocalSentiment(settings)

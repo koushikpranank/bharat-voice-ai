@@ -50,10 +50,13 @@ class StandardTeluguVoice:
             if self.voice is None:
                 self.voice = PiperVoice.load(str(self.path), use_cuda=False)
             profile = DELIVERIES[delivery]
+            soft = self.voice_name == "Padmavathi"
             length = (CALM_LENGTH_SCALES[self.voice_name]*profile.length_scale/DELIVERIES["calm"].length_scale
                       if delivery != "natural" else profile.length_scale) / pace
-            config = SynthesisConfig(length_scale=length, noise_scale=profile.noise_scale,
-                                     noise_w_scale=profile.noise_w_scale, volume=profile.volume)
+            config = SynthesisConfig(length_scale=length,
+                                     noise_scale=.45 if soft and delivery != "natural" else profile.noise_scale,
+                                     noise_w_scale=.55 if soft and delivery != "natural" else profile.noise_w_scale,
+                                     volume=profile.volume * (.94 if soft and delivery != "natural" else 1.))
             chunks = list(self.voice.synthesize(text, syn_config=config))
             rates = {chunk.sample_rate for chunk in chunks}
             if len(rates) != 1:
@@ -61,7 +64,7 @@ class StandardTeluguVoice:
             rate = rates.pop()
             samples = join_sentences((chunk.audio_float_array for chunk in chunks), rate, delivery)
             if tone == "deep_clear":
-                samples = deep_clear(samples, rate)
+                samples = deep_clear(samples, rate, soft=soft)
             output = io.BytesIO()
             sf.write(output, samples, rate, format="WAV", subtype="PCM_16")
             raw = output.getvalue()

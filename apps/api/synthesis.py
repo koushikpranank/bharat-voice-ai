@@ -101,11 +101,16 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
     mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
                               body.text, body.language_code, body.mood)
     delivery = body.delivery if body.mood == "off" else mood["selected_mood"]
-    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery, pace=body.pace, tone=body.tone)
+    selected_voice = body.voice or getattr(provider,"default_voice",None)
+    selected = next((option for option in getattr(provider,"options",[]) if option["id"] == selected_voice),None)
+    pace = body.pace if body.pace is not None else (selected["default_pace"] if selected else 1.4)
+    options = {"voice":body.voice} if body.voice else {}
+    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery, pace=pace, tone=body.tone, **options)
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
         "X-Delivery-Profile": delivery, "X-Text-Sentiment": mood["sentiment"],
-        "X-Speech-Pace": str(body.pace), "X-Speech-Tone": body.tone,
+        "X-Speech-Pace": str(pace), "X-Speech-Tone": body.tone,
+        "X-Standard-Voice": selected_voice or "standard",
         "X-Audio-Duration-Seconds": f"{sf.info(io.BytesIO(speech.audio)).duration:.3f}",
         "X-Sentiment-Status": mood["status"], "X-Mood-Method": "pace_volume_pause_controls",
         "Content-Disposition": 'inline; filename="standard-telugu.wav"',

@@ -47,6 +47,7 @@ def download(client, url, target):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--restart-api", action="store_true", help="Restart only this project's local API after setup")
+    parser.add_argument("--add-only", action="store_true", help="Add this option without changing the default voice")
     parser.add_argument("--voice", choices=["padmavathi", "venkatesh"], default="padmavathi",
                         help="Choose the original or lower-register standard Telugu voice")
     args = parser.parse_args()
@@ -84,7 +85,10 @@ def main():
     samples, rate = sf.read(smoke)
     if not len(samples) or not np.isfinite(samples).all() or abs(samples).max() < 0.00001:
         raise SystemExit("Speech smoke check failed; configuration was not enabled")
-    set_key(str(root / ".env"), "STANDARD_VOICE_MODEL_PATH", str(path))
+    field = "STANDARD_MALE_VOICE_MODEL_PATH" if args.voice == "venkatesh" else "STANDARD_FEMALE_VOICE_MODEL_PATH"
+    set_key(str(root / ".env"), field, str(path))
+    if not args.add_only:
+        set_key(str(root / ".env"), "STANDARD_VOICE_MODEL_PATH", str(path))
     print(f"Standard Telugu voice installed. Local audio check: {len(samples) / rate:.1f} seconds at {rate} Hz.")
     print(f"Voice: {args.voice.title()} (standard voice, not your recorded voice). Audio and text stay local.")
     if args.restart_api:

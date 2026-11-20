@@ -62,6 +62,17 @@ export type Capabilities = {
     languages: string[];
     label: string;
     voice_cloning: false;
+    default_voice?: string | null;
+    voices?: {
+      id: string;
+      label: string;
+      name: string;
+      presentation: "male" | "female";
+      description: string;
+      configured: boolean;
+      default_pace: number;
+      default_tone: string;
+    }[];
   };
 };
 

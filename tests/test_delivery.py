@@ -53,6 +53,20 @@ def test_tone_preserves_duration_pitch_headroom_and_input():
     assert np.argmax(spectra[1]) == 150
 
 
+def test_soft_tone_smooths_upper_frequencies_without_masking_presence_or_shifting_pitch():
+    rate = 24000
+    t = np.arange(rate)/rate
+    original = (.2*np.sin(2*np.pi*220*t)+.12*np.sin(2*np.pi*2500*t)+.1*np.sin(2*np.pi*7000*t)).astype(np.float32)
+    result = deep_clear(original,rate,soft=True)
+    before,after = [abs(np.fft.rfft(samples)) for samples in [original,result]]
+    assert len(result) == len(original)
+    assert np.argmax(after) == 220
+    assert after[220] > before[220]
+    assert after[2500] >= before[2500]
+    assert after[7000] < before[7000]
+    assert abs(result).max() < .95
+
+
 def test_calm_audio_has_smooth_edges_and_does_not_modify_input():
     original = np.ones(1000, dtype=np.float32)*.5
     before = original.copy()

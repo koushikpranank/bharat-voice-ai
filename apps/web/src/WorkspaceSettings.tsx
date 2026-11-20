@@ -48,9 +48,28 @@ export function WorkspaceSettings({
         ))}
         <p className="muted">
           Standard Telugu speech runs locally with Piper. Choose Standard Telugu
-          voice in Playground. Recorded voice generation uses a separate
-          reference-voice model: {capabilities?.tts.backend || "not connected"}.
+          voices and a speaking voice in Playground. Recorded voice generation
+          uses a separate reference-voice model:{" "}
+          {capabilities?.tts.backend || "not connected"}.
         </p>
+        {capabilities?.standard_tts?.voices?.map((voice) => (
+          <div key={voice.id}>
+            <div className="provider-row">
+              <strong>
+                {voice.name} ·{" "}
+                {voice.presentation === "female" ? "Female" : "Male"}
+              </strong>
+              <span className={`badge ${voice.configured ? "success" : ""}`}>
+                {voice.configured ? "Installed" : "Not installed"}
+              </span>
+            </div>
+            {!voice.configured && (
+              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {`.\\.venv\\Scripts\\python.exe scripts/setup_standard_voice.py --voice ${voice.id} --add-only --restart-api`}
+              </pre>
+            )}
+          </div>
+        ))}
         {!capabilities?.standard_tts?.configured && (
           <>
             <p className="muted">

@@ -128,6 +128,7 @@ def capabilities(request: Request, p=Depends(authenticate)):
                     "experimental_cross_language": settings.enable_experimental_cross_language and settings.tts_worker_backend == "maya2_native",
                     "audio_streaming": False}, "analysis": settings.analysis_backend,
             "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
+                             "voices": getattr(standard,"options",[]), "default_voice": getattr(standard,"default_voice",None),
                              "languages": ["te-IN"], "label": getattr(standard, "label", "Standard Telugu voice"),
                              "delivery_profiles": ["calm", "natural", "warm", "empathetic"], "default_delivery": "calm",
                              "default_pace": 1.4, "default_tone": "deep_clear", "voice_cloning": False},

@@ -29,7 +29,7 @@ CALM_LENGTH_SCALES = {"Venkatesh": 1.0, "Padmavathi": 1.10}
 DEFAULT_PACE = 1.4
 
 
-def deep_clear(samples, rate):
+def deep_clear(samples, rate, *, soft=False):
     """A mild low-mid lift and presence lift; preserves pitch and duration."""
     # A short symmetric FIR avoids shifting formants, resampling or runtime DSP
     # dependencies. Windowed-sinc low passes provide smooth complementary bands.
@@ -41,7 +41,10 @@ def deep_clear(samples, rate):
     body = np.convolve(samples, lowpass(300), mode="same")
     rumble = np.convolve(samples, lowpass(65), mode="same")
     presence = np.convolve(samples, lowpass(3800) - lowpass(1700), mode="same")
-    result = samples + .26 * body - .26 * rumble + .12 * presence
+    body_gain = .34 if soft else .26
+    result = samples + body_gain * (body - rumble) + (.10 if soft else .12) * presence
+    if soft:
+        result -= .08 * (samples - np.convolve(samples, lowpass(5000), mode="same"))
     peak = float(np.max(np.abs(result)))
     if peak > .95:
         result *= .95 / peak

@@ -12,25 +12,27 @@ import soundfile as sf
 from apps.api.settings import Settings
 from services.evaluation import error_counts
 from services.providers import WhisperSTT
-from services.standard_voice.piper import StandardTeluguVoice
+from services.standard_voice.library import StandardVoiceLibrary
 
 
 async def check(args):
     settings = Settings()
-    provider = StandardTeluguVoice(settings)
+    provider = StandardVoiceLibrary(settings)
     recognizer = WhisperSTT(settings) if args.asr else None
     args.output.mkdir(parents=True, exist_ok=True)
     records = []
     for index in range(args.repeats):
         started = time.perf_counter()
         speech = await provider.synthesize(args.text, "te-IN", delivery=args.delivery,
-                                           pace=args.pace, tone=args.tone)
+                                           pace=args.pace, tone=args.tone, voice=args.voice)
         generation = time.perf_counter() - started
         target = args.output / f"sample-{index+1}.wav"
         target.write_bytes(speech.audio)
         record = {"text": args.text, "duration_seconds": sf.info(io.BytesIO(speech.audio)).duration,
                   "generation_seconds": round(generation, 3), "model_version": speech.model_version,
-                  "pace": args.pace, "tone": args.tone, "sha256": hashlib.sha256(speech.audio).hexdigest(),
+                  "voice": args.voice or provider.default_voice,
+                  "pace": args.pace if args.pace is not None else next(option["default_pace"] for option in provider.options if option["id"] == (args.voice or provider.default_voice)),
+                  "tone": args.tone, "sha256": hashlib.sha256(speech.audio).hexdigest(),
                   "native_pronunciation_approved": False, "speaker_identity_validated": False}
         if recognizer:
             transcript = await recognizer.transcribe(speech.audio, "te-IN")
@@ -43,7 +45,8 @@ async def check(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--text", default="నమస్కారం, మీకు ఎలా సహాయం చేయగలను?")
-    parser.add_argument("--pace", type=float, default=1.4)
+    parser.add_argument("--voice", choices=["venkatesh", "padmavathi"])
+    parser.add_argument("--pace", type=float, default=None, help="Default to the selected voice's pace")
     parser.add_argument("--tone", choices=["deep_clear", "original"], default="deep_clear")
     parser.add_argument("--delivery", choices=["calm", "natural", "warm", "empathetic"], default="calm")
     parser.add_argument("--repeats", type=int, choices=range(1, 11), default=3)

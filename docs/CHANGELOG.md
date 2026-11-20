@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Selectable male and soft female Telugu voices
+
+Added a Speaking voice selector offering the existing Venkatesh male checkpoint and installed Padmavathi female checkpoint. The male voice remains the default at the same brisk pace. The female option uses a gentler balanced pace, slightly softer synthesis, low-mid warmth, retained articulation presence and mild upper-frequency smoothing. Both use the same concise sentence-gap and edge handling. Selecting a voice loads its defaults, clears the previous preview and labels the new audio/download with the actual generating voice.
+
+Added a two-checkpoint library with separate lazy model caches, per-voice capability/availability metadata, allowlisted request selection and an additive installer flag that preserves the default. Real studio checks returned both requested checkpoints: female greeting 2.972 seconds, two-sentence female sample 4.339 seconds and existing male greeting 1.971 seconds, with finite PCM output and no near-full-scale samples. Sweetness, relaxation and perfect native pronunciation still require listening judgment.
+
+Validation: 154 Python tests, all 32 frontend tests, production build, formatting, Python lint, frozen lock and whitespace checks passed. Per-request tests verify distinct checkpoint selection, each voice's default pace, explicit overrides and useful missing-model errors without a silent voice substitution. See [using both voices and repeatable checks](STANDARD_TELUGU_VOICE.md).
+
 ## 20 November 2026 — Faster Telugu and local reference generation
 
 Replaced the old calm slowdown with a configurable brisk default, shorter quiet boundaries and mild warmth/presence equalization. Five real greeting outputs measured 1.907–2.019 seconds; the live studio returned 2.042 seconds. Pace and tone remain independent of mood; WAV metadata reports actual clip duration. Fundamental pitch and the requested words are preserved by the delivery controls, while native pronunciation remains unapproved.

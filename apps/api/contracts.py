@@ -38,7 +38,8 @@ class StandardSpeechRequest(BaseModel):
     language_code: Locale
     delivery: Literal["calm", "natural"] = "calm"
     mood: Mood = "off"
-    pace: float = Field(default=1.4, ge=.8, le=1.5, allow_inf_nan=False)
+    voice: Literal["venkatesh", "padmavathi"] | None = None
+    pace: float | None = Field(default=None, ge=.8, le=1.5, allow_inf_nan=False)
     tone: Literal["deep_clear", "original"] = "deep_clear"
 
 

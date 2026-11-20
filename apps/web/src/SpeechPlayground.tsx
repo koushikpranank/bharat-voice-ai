@@ -40,7 +40,9 @@ export function SpeechPlayground({
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
     [delivery, setDelivery] = useState("calm"),
-    [pace, setPace] = useState(1.4),
+    [standardVoice, setStandardVoice] = useState<string | null>(null),
+    [pace, setPace] = useState<number | null>(null),
+    [generatedVoice, setGeneratedVoice] = useState<string | null>(null),
     [tone, setTone] = useState("deep_clear"),
     [duration, setDuration] = useState<string | null>(null),
     [mood, setMood] = useState("auto"),
@@ -62,13 +64,25 @@ export function SpeechPlayground({
     internal: true,
   }).synthesisReason;
   const standard = mode === "standard";
+  const standardVoices = capabilities?.standard_tts?.voices || [];
+  const selectedVoiceId =
+    standardVoice || capabilities?.standard_tts?.default_voice || "venkatesh";
+  const selectedVoice = standardVoices.find(
+    (item) => item.id === selectedVoiceId,
+  );
+  const effectivePace = pace ?? selectedVoice?.default_pace ?? 1.4;
+  const selectedLabel =
+    selectedVoice?.label || capabilities?.standard_tts?.label || "తెలుగు";
+  const generatedLabel =
+    standardVoices.find((item) => item.id === generatedVoice)?.label ||
+    selectedLabel;
   const reason = standard
     ? language !== "te-IN"
       ? "The standard voice supports Telugu. Choose Telugu above."
       : !["admin", "operator"].includes(role)
         ? "Your workspace role cannot generate speech."
-        : !capabilities?.standard_tts?.configured
-          ? "Install the local standard voice once from Settings."
+        : !(selectedVoice?.configured ?? capabilities?.standard_tts?.configured)
+          ? "Install this local voice from Settings. Other installed voices are still available."
           : null
     : capabilities?.tts.languages &&
         !capabilities.tts.languages.includes(language)
@@ -80,6 +94,7 @@ export function SpeechPlayground({
     setResult(null);
     setMoodResult(null);
     setDuration(null);
+    setGeneratedVoice(null);
     if (standard) {
       setAudio(
         await api.blob(
@@ -90,10 +105,14 @@ export function SpeechPlayground({
             language_code: language,
             delivery,
             mood,
-            pace,
+            pace: effectivePace,
             tone,
+            voice: selectedVoiceId,
           },
           (headers) => {
+            setGeneratedVoice(
+              headers.get("X-Standard-Voice") || selectedVoiceId,
+            );
             setDuration(headers.get("X-Audio-Duration-Seconds"));
             setMoodResult({
               sentiment: headers.get("X-Text-Sentiment") || "uncertain",
@@ -151,15 +170,46 @@ export function SpeechPlayground({
               }}
               disabled={busy}
             >
-              <option value="standard">Standard Telugu voice</option>
+              <option value="standard">Standard Telugu voices</option>
               <option value="cloned">My recorded voice — experimental</option>
             </select>
           </label>
+          {standard && standardVoices.length > 0 && (
+            <label>
+              Speaking voice
+              <select
+                value={selectedVoiceId}
+                disabled={busy}
+                onChange={(event) => {
+                  const next = standardVoices.find(
+                    (item) => item.id === event.target.value,
+                  );
+                  setStandardVoice(event.target.value);
+                  setPace(next?.default_pace ?? 1.4);
+                  setTone(next?.default_tone || "deep_clear");
+                  setAudio(null);
+                  setResult(null);
+                  setDuration(null);
+                  setMoodResult(null);
+                  setGeneratedVoice(null);
+                }}
+              >
+                {standardVoices.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} —{" "}
+                    {item.presentation === "female"
+                      ? "soft female"
+                      : "clear male"}
+                    {!item.configured ? " (not installed)" : ""}
+                  </option>
+                ))}
+              </select>
+              <span className="muted">{selectedVoice?.description}</span>
+            </label>
+          )}
           {standard && (
             <p className="muted">
-              Uses{" "}
-              {capabilities?.standard_tts?.label || "a built-in Telugu voice"}.
-              No recording is needed.
+              Uses {selectedLabel}. No recording is needed.
             </p>
           )}
           {!standard && capabilities?.tts.backend === "f5_openbible_telugu" && (
@@ -230,7 +280,7 @@ export function SpeechPlayground({
               <label>
                 Pace
                 <select
-                  value={pace}
+                  value={effectivePace}
                   onChange={(event) => setPace(Number(event.target.value))}
                   disabled={busy}
                 >
@@ -347,7 +397,9 @@ export function SpeechPlayground({
                   Promise.resolve(
                     downloadBlob(
                       audio,
-                      standard ? "standard-telugu.wav" : "speech.wav",
+                      standard
+                        ? `telugu-${generatedVoice || selectedVoiceId}.wav`
+                        : "speech.wav",
                     ),
                   ),
                 )
@@ -358,7 +410,7 @@ export function SpeechPlayground({
             </button>
             <p className="muted">
               {standard
-                ? `Standard voice · ${capabilities?.standard_tts?.label || "తెలుగు"}`
+                ? `Standard voice · ${generatedLabel}`
                 : "Generated using your recording · voice similarity needs a listening check"}
               {standard && duration
                 ? ` · ${Number(duration).toFixed(2)} seconds`

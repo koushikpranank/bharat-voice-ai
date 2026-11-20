@@ -56,5 +56,6 @@ Implemented and ran a larger phonetic acoustic model on the existing laptop GPU,
 - Phase 13 — tag `phase-13-neural-voice-and-mood`: compatible neural-vocoder pilot, larger public data, bounded training memory and mood-aware speech/assistant behavior.
 - Phase 14 — tag `phase-14-gpu-model-build`: real GPU training, exported artifact, research preview and independent speech diagnostics; voice-quality acceptance failed/pending.
 - Phase 15 — tag `phase-15-fast-telugu-and-local-reference`: measured two-second stock delivery, independent pace/tone controls, pinned local Telugu reference-model inference, private worker startup/configuration and end-to-end generated-media playback. The clone's word-accuracy proxy failed and speaker similarity remains unvalidated; it is labeled experimental. See [measurements, decisions and repeatable setup](VOICE_DELIVERY_AND_LOCAL_CLONE.md).
+- Phase 16 — tag `phase-16-selectable-telugu-voices`: selectable Venkatesh male and Padmavathi female checkpoints, separate defaults/caches, gentler female tone, accurate output labels and additive setup. See [using both voices](STANDARD_TELUGU_VOICE.md).
 
 All tags are annotated. No private recordings, credentials, local model weights or generated audio are pushed. Phase tags are implementation milestones; model/release acceptance remains explicitly open.

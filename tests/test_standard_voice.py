@@ -77,7 +77,7 @@ def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypat
         def synthesize(self, text, *, syn_config):
             assert text == "నమస్కారం"
             assert syn_config.length_scale == length_scale
-            assert syn_config.volume == .70
+            assert syn_config.volume == pytest.approx(.70 * (.94 if voice_name == "padmavathi" else 1))
             samples, rate = sf.read(io.BytesIO(raw))
             yield SimpleNamespace(sample_rate=rate, audio_float_array=samples)
     monkeypatch.setitem(sys.modules, "piper", SimpleNamespace(PiperVoice=None, SynthesisConfig=lambda **kw: SimpleNamespace(**kw)))
