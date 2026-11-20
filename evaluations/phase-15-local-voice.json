@@ -1,0 +1,38 @@
+{
+  "phase": 15,
+  "date": "2026-11-20",
+  "hardware": "RTX 3050 Laptop GPU, 4 GB VRAM",
+  "standard": {
+    "backend": "Piper Telugu Venkatesh",
+    "text": "నమస్కారం, మీకు ఎలా సహాయం చేయగలను?",
+    "previous_calm_seconds": 3.770566893424036,
+    "pace": 1.4,
+    "tone": "deep_clear",
+    "repeated_duration_seconds": [1.983764172335601, 2.01859410430839, 1.9853968253968255, 1.907437641723356, 1.9970521541950113],
+    "live_duration_seconds": 2.042,
+    "pitch_shift_applied": false,
+    "native_pronunciation_approved": false
+  },
+  "reference_voice": {
+    "model": "multilingual-tts/F5-TTS-OpenBible-Telugu",
+    "revision": "5b28eaae844fd6d1ac5fa79ff88e490172a2d226",
+    "model_sha256": "c2176326dddb15b1331a2f1478f7c78c8fb5cc2e8a93229795a85611c43bf5ab",
+    "pretrained": true,
+    "our_scratch_model": false,
+    "languages": ["te-IN"],
+    "initial_test_samples": 2,
+    "maximum_gpu_reserved_bytes_observed": 815792128,
+    "initial_model_load_seconds": 28.22,
+    "live_api_status": 200,
+    "live_playback_status": 200,
+    "live_duration_seconds": 2.1866666666666665,
+    "live_warm_end_to_end_seconds": 4.30,
+    "requested_text_asr_proxy": "failed_words_missing_or_repeated",
+    "native_pronunciation_approved": false,
+    "speaker_identity_validated": false,
+    "cross_language_validated_directions": 0,
+    "learned_emotional_control_validated": false,
+    "release_status": "experimental_quality_not_approved"
+  },
+  "privacy": "Only aggregate implementation evidence is versioned; recordings, transcripts, generated WAVs, credentials, weights and environments remain local and ignored."
+}

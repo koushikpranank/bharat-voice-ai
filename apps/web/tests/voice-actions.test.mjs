@@ -44,7 +44,7 @@ test("pending QC or unverified transcripts do not enable trials", () => {
 test("worker configuration blocks speech but does not block an authorized export", () => {
   const result = voiceActions({ ...options, ttsConfigured: false });
   assert.equal(result.exportReason, null);
-  assert.match(result.trialReason, /Configure the IndicF5/);
+  assert.match(result.trialReason, /reference-voice worker/);
 });
 
 test("regular synthesis additionally requires activation and an allowed role", () => {

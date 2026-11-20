@@ -12,6 +12,12 @@ Push-Location $projectRoot
 try { & $pythonPath -m alembic upgrade head } finally { Pop-Location }
 if ($LASTEXITCODE -ne 0) { throw 'Database migration failed' }
 $processes = @()
+Push-Location $projectRoot
+try {
+    $useLocalClone = & $pythonPath -c "from apps.api.settings import Settings; s=Settings(); print('yes' if s.tts_worker_backend == 'f5_openbible_telugu' and s.tts_worker_url == 'http://127.0.0.1:8001' else 'no')"
+} finally { Pop-Location }
+if ($LASTEXITCODE -ne 0) { throw 'Could not read local speech configuration' }
+if ($useLocalClone -eq 'yes') { & (Join-Path $PSScriptRoot 'start_clone_worker.ps1') }
 if ($WithOllama) {
     $env:OLLAMA_MODELS = Join-Path $projectRoot 'data\models\ollama'
     $env:OLLAMA_HOST = '127.0.0.1:11434'

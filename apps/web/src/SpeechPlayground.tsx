@@ -40,6 +40,9 @@ export function SpeechPlayground({
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
     [delivery, setDelivery] = useState("calm"),
+    [pace, setPace] = useState(1.4),
+    [tone, setTone] = useState("deep_clear"),
+    [duration, setDuration] = useState<string | null>(null),
     [mood, setMood] = useState("auto"),
     [moodResult, setMoodResult] = useState<MoodResult | null>(null),
     [referenceLanguage, setReferenceLanguage] = useState(language),
@@ -67,12 +70,16 @@ export function SpeechPlayground({
         : !capabilities?.standard_tts?.configured
           ? "Install the local standard voice once from Settings."
           : null
-    : cloneReason;
+    : capabilities?.tts.languages &&
+        !capabilities.tts.languages.includes(language)
+      ? "The connected reference-voice model supports Telugu. Choose Telugu above."
+      : cloneReason;
   async function generate() {
     if (reason) throw new Error(reason);
     setAudio(null);
     setResult(null);
     setMoodResult(null);
+    setDuration(null);
     if (standard) {
       setAudio(
         await api.blob(
@@ -83,14 +90,18 @@ export function SpeechPlayground({
             language_code: language,
             delivery,
             mood,
+            pace,
+            tone,
           },
-          (headers) =>
+          (headers) => {
+            setDuration(headers.get("X-Audio-Duration-Seconds"));
             setMoodResult({
               sentiment: headers.get("X-Text-Sentiment") || "uncertain",
               status: headers.get("X-Sentiment-Status") || "unavailable",
               selected_mood: headers.get("X-Delivery-Profile") || delivery,
               delivery_applied: true,
-            }),
+            });
+          },
         ),
       );
       return;
@@ -141,7 +152,7 @@ export function SpeechPlayground({
               disabled={busy}
             >
               <option value="standard">Standard Telugu voice</option>
-              <option value="cloned">My recorded voice</option>
+              <option value="cloned">My recorded voice — experimental</option>
             </select>
           </label>
           {standard && (
@@ -149,6 +160,13 @@ export function SpeechPlayground({
               Uses{" "}
               {capabilities?.standard_tts?.label || "a built-in Telugu voice"}.
               No recording is needed.
+            </p>
+          )}
+          {!standard && capabilities?.tts.backend === "f5_openbible_telugu" && (
+            <p className="muted">
+              Uses your complete 3–10 second Telugu recording and its saved
+              transcript. Check the generated words and voice likeness: this
+              model has not passed voice-quality review.
             </p>
           )}
           {!standard && capabilities?.tts.experimental_cross_language && (
@@ -210,19 +228,42 @@ export function SpeechPlayground({
             <details>
               <summary>Delivery options</summary>
               <label>
+                Pace
+                <select
+                  value={pace}
+                  onChange={(event) => setPace(Number(event.target.value))}
+                  disabled={busy}
+                >
+                  <option value={1.4}>Brisk — faster and clear</option>
+                  <option value={1.15}>Balanced</option>
+                  <option value={1}>Measured</option>
+                </select>
+              </label>
+              <label>
+                Tone
+                <select
+                  value={tone}
+                  onChange={(event) => setTone(event.target.value)}
+                  disabled={busy}
+                >
+                  <option value="deep_clear">Deeper and clear</option>
+                  <option value="original">Original tone</option>
+                </select>
+              </label>
+              <label>
                 Speaking style
                 <select
                   value={delivery}
                   onChange={(event) => setDelivery(event.target.value)}
                   disabled={busy}
                 >
-                  <option value="calm">Calm — softer, measured pace</option>
+                  <option value="calm">Calm — soft, concise pauses</option>
                   <option value="natural">Natural — original delivery</option>
                 </select>
               </label>
               <p className="muted">
-                Calm adds breathing space between sentences. It preserves your
-                words. These options apply when mood is off.
+                Pace and tone apply with every mood. Speaking style applies when
+                mood is off. Your words stay unchanged.
               </p>
             </details>
           ) : (
@@ -318,7 +359,10 @@ export function SpeechPlayground({
             <p className="muted">
               {standard
                 ? `Standard voice · ${capabilities?.standard_tts?.label || "తెలుగు"}`
-                : "Generated from your recorded voice"}
+                : "Generated using your recording · voice similarity needs a listening check"}
+              {standard && duration
+                ? ` · ${Number(duration).toFixed(2)} seconds`
+                : ""}
             </p>
             {result && (
               <details>

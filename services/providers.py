@@ -96,7 +96,7 @@ class WorkerTTS:
     def __init__(self, settings):
         self.settings = settings
 
-    async def synthesize(self, text, language, reference, transcript, *, reference_language=None):
+    async def synthesize(self, text, language, reference, transcript, *, reference_language=None, pace=None):
         if not self.settings.tts_worker_url or not self.settings.tts_worker_key:
             raise HTTPException(503, "TTS unavailable: configure a compatible reference-voice worker")
         try:
@@ -104,8 +104,13 @@ class WorkerTTS:
                 result = await client.post(self.settings.tts_worker_url.rstrip("/") + "/synthesize",
                     headers={"Authorization": "Bearer " + self.settings.tts_worker_key},
                     data={"text": text, "language_code": language, "reference_transcript": transcript,
+                          **({"pace": str(pace)} if pace is not None else {}),
                           "reference_language_code": reference_language or language},
                     files={"reference": ("reference.wav", reference, "audio/wav")})
+            if result.status_code == 422:
+                detail = result.json().get("detail")
+                if isinstance(detail, str) and len(detail) <= 300:
+                    raise HTTPException(422, detail)
             if result.status_code != 200:
                 raise HTTPException(503, "TTS worker rejected or failed synthesis; check private worker logs")
             if len(result.content) > 32 * 1024 * 1024:

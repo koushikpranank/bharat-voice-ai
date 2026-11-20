@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from services.standard_voice.delivery import join_sentences
+from services.standard_voice.delivery import deep_clear, join_sentences
 
 
 def test_natural_delivery_keeps_audio_samples_and_timing():
@@ -13,9 +13,9 @@ def test_calm_delivery_adds_breathing_room_without_changing_voiced_pitch():
     rate = 10000
     original = .2 * np.sin(2*np.pi*130*np.arange(rate//2)/rate).astype(np.float32)
     result = join_sentences([original, original], rate, "calm")
-    assert len(result) >= len(original)*2 + round(rate*(.12+.18+.28))
+    assert len(result) >= len(original)*2 + round(rate*(.04+.08+.15))
     # Beyond the six-ms fades the original waveform is unchanged: no pitch shifting.
-    begin = round(.12*rate)
+    begin = round(.04*rate)
     np.testing.assert_allclose(result[begin+100:begin+1000], original[100:1000], atol=1e-7)
     assert abs(result).max() <= abs(original).max()
 
@@ -25,7 +25,32 @@ def test_existing_sentence_silence_is_not_padded_twice():
     first = np.r_[np.ones(500)*.2, np.zeros(200)]
     second = np.r_[np.zeros(200), np.ones(500)*.2]
     result = join_sentences([first, second], rate, "calm")
-    assert len(result) == len(first)+len(second)+120+180
+    # Keep 60 ms around detected speech; cap the combined boundary at 160 ms.
+    assert len(result) == 500+60+40+60+500+40+80
+
+
+def test_edge_trim_retains_quiet_consonants_and_internal_pause():
+    rate = 1000
+    speech = np.r_[np.ones(100)*.004, np.ones(200)*.2, np.zeros(80), np.ones(200)*.2, np.ones(100)*.004]
+    result = join_sentences([np.r_[np.zeros(500),speech,np.zeros(600)]], rate, "calm")
+    assert len(result) < 1000
+    # Low-energy consonants exceed the -36 dB threshold and are retained.
+    assert np.sum(np.isclose(result,.004)) == 200
+    assert np.sum(np.isclose(result,.2)) == 400
+
+
+def test_tone_preserves_duration_pitch_headroom_and_input():
+    rate = 24000
+    t = np.arange(rate)/rate
+    original = (.5*np.sin(2*np.pi*150*t)+.45*np.sin(2*np.pi*1000*t)).astype(np.float32)
+    before = original.copy()
+    result = deep_clear(original,rate)
+    assert len(result) == len(original)
+    assert abs(result).max() <= .950001
+    np.testing.assert_array_equal(original,before)
+    spectra = [abs(np.fft.rfft(x)) for x in [original,result]]
+    assert spectra[1][150]/spectra[1][1000] > spectra[0][150]/spectra[0][1000]
+    assert np.argmax(spectra[1]) == 150
 
 
 def test_calm_audio_has_smooth_edges_and_does_not_modify_input():

@@ -102,3 +102,7 @@ npm run build
 ```
 
 `docs/PHASES.md` and `docs/STATUS.md` distinguish implementation snapshots from outstanding acceptance gates.
+
+## Local Telugu delivery and reference worker
+
+For the measured two-second standard greeting, independent pace/tone controls and the optional experimental Telugu reference worker, follow [the dedicated setup and evidence](VOICE_DELIVERY_AND_LOCAL_CLONE.md). The public pretrained worker is installed locally; it still has a failed requested-word recognition check and unvalidated voice likeness. It is separate from the original gated IndicF5 worker and the scratch-training artifact.

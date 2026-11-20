@@ -48,7 +48,8 @@ export function WorkspaceSettings({
         ))}
         <p className="muted">
           Standard Telugu speech runs locally with Piper. Choose Standard Telugu
-          voice in Playground. Recorded voice cloning uses the IndicF5 engine.
+          voice in Playground. Recorded voice generation uses a separate
+          reference-voice model: {capabilities?.tts.backend || "not connected"}.
         </p>
         {!capabilities?.standard_tts?.configured && (
           <>

@@ -49,7 +49,7 @@ export function voiceActions({
       : !referenceReady
         ? "Save and analyze a recording in this language with a verified transcript and a matching or neutral style."
         : !ttsConfigured
-          ? "Configure the IndicF5 TTS worker before generating speech. See Connection and the setup runbook."
+          ? "Connect a reference-voice worker before generating speech. See the setup instructions."
           : null);
   const synthesisReason =
     consentReason ||
@@ -62,7 +62,7 @@ export function voiceActions({
         : !referenceReady
           ? "This voice needs an approved reference in the selected language and style."
           : !ttsConfigured
-            ? "Configure the IndicF5 TTS worker before generating speech."
+            ? "Connect a reference-voice worker before generating speech."
             : null);
   return { exportReason, trialReason, synthesisReason };
 }

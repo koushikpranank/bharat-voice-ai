@@ -18,14 +18,34 @@ class Delivery:
 
 DELIVERIES = {
     "natural": Delivery(1.0, .667, .8, 1.0),
-    "calm": Delivery(1.10, .55, .65, .55, .12, .18, .32, .006),
-    "warm": Delivery(1.04, .55, .65, .62, .10, .16, .26, .006),
-    "empathetic": Delivery(1.16, .5, .6, .50, .14, .22, .40, .006),
+    "calm": Delivery(1.0, .50, .60, .70, .04, .08, .16, .006),
+    "warm": Delivery(.97, .50, .60, .72, .04, .08, .14, .006),
+    "empathetic": Delivery(1.04, .50, .60, .65, .06, .10, .22, .006),
 }
 
-# These checkpoints have different baseline speaking rates. The lower-register
-# voice needs more duration to avoid making a calm request faster than normal speech.
-CALM_LENGTH_SCALES = {"Venkatesh": 1.55, "Padmavathi": 1.10}
+# Duration is controlled independently of mood. Brisk is calibrated against the
+# studio's short Telugu greeting, not by clipping words or changing playback rate.
+CALM_LENGTH_SCALES = {"Venkatesh": 1.0, "Padmavathi": 1.10}
+DEFAULT_PACE = 1.4
+
+
+def deep_clear(samples, rate):
+    """A mild low-mid lift and presence lift; preserves pitch and duration."""
+    # A short symmetric FIR avoids shifting formants, resampling or runtime DSP
+    # dependencies. Windowed-sinc low passes provide smooth complementary bands.
+    taps = min(129, 2 * ((len(samples) - 1) // 2) + 1)
+    positions = np.arange(taps) - taps // 2
+    def lowpass(hz):
+        kernel = 2 * hz / rate * np.sinc(2 * hz / rate * positions) * np.hamming(taps)
+        return kernel / kernel.sum()
+    body = np.convolve(samples, lowpass(300), mode="same")
+    rumble = np.convolve(samples, lowpass(65), mode="same")
+    presence = np.convolve(samples, lowpass(3800) - lowpass(1700), mode="same")
+    result = samples + .26 * body - .26 * rumble + .12 * presence
+    peak = float(np.max(np.abs(result)))
+    if peak > .95:
+        result *= .95 / peak
+    return result.astype(np.float32)
 
 
 def edge_silence(samples, rate, reverse=False):
@@ -40,7 +60,7 @@ def edge_silence(samples, rate, reverse=False):
 
 
 def join_sentences(chunks, rate, delivery):
-    """Keep existing quiet boundaries; add only the missing breathing space."""
+    """Bound excess edge silence, retaining 60 ms around detected speech."""
     profile = DELIVERIES[delivery]
     pieces = []
     previous = None
@@ -50,6 +70,12 @@ def join_sentences(chunks, rate, delivery):
             continue
         if not np.isfinite(current).all():
             raise ValueError("Invalid generated samples")
+        if delivery != "natural":
+            guard = round(.06 * rate)
+            before = max(0, edge_silence(current, rate) - guard)
+            after = max(0, edge_silence(current, rate, True) - guard)
+            if before + after < len(current):
+                current = current[before:len(current)-after if after else None]
         fade = min(round(rate * profile.fade_seconds), len(current) // 2)
         if fade:
             ramp = np.linspace(0, 1, fade, dtype=np.float32)

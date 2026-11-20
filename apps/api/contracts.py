@@ -30,6 +30,7 @@ class SynthesisRequest(BaseModel):
     reference_language: Locale | None = None
     experimental_cross_language: bool = False
     mood: Mood = "off"
+    pace: float = Field(default=1.35, ge=.8, le=1.5, allow_inf_nan=False)
 
 
 class StandardSpeechRequest(BaseModel):
@@ -37,6 +38,8 @@ class StandardSpeechRequest(BaseModel):
     language_code: Locale
     delivery: Literal["calm", "natural"] = "calm"
     mood: Mood = "off"
+    pace: float = Field(default=1.4, ge=.8, le=1.5, allow_inf_nan=False)
+    tone: Literal["deep_clear", "original"] = "deep_clear"
 
 
 class SentimentRequest(BaseModel):

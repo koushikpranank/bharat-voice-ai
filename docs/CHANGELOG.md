@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Faster Telugu and local reference generation
+
+Replaced the old calm slowdown with a configurable brisk default, shorter quiet boundaries and mild warmth/presence equalization. Five real greeting outputs measured 1.907–2.019 seconds; the live studio returned 2.042 seconds. Pace and tone remain independent of mood; WAV metadata reports actual clip duration. Fundamental pitch and the requested words are preserved by the delivery controls, while native pronunciation remains unapproved.
+
+Installed and SHA-verified the public pretrained F5 Open Bible Telugu checkpoint with matching Vocos, added a serialized localhost CUDA worker, quiet-reference-edge cleanup, Telugu-only routing, safe private-key configuration, startup/restart helpers and repeatable setup. Actual saved-reference synthesis and authenticated generated-media playback returned HTTP 200; the resulting greeting measured 2.187 seconds. Independent ASR still missed requested words, so the app labels this voice experimental and does not claim identity or speech-quality acceptance. This is a separately identified pretrained candidate; the earlier scratch model remains unvalidated. No recordings, model weights or secrets are pushed.
+
+Validation: the final complete Python suite passed 150 tests, all 32 frontend tests passed, and the production build, formatting, Python lint, diff whitespace and PowerShell parsing checks passed. Real API checks are recorded separately from voice-quality acceptance. See [the measured result and commands](VOICE_DELIVERY_AND_LOCAL_CLONE.md) for the final validation record and limitations.
+
 ## 20 November 2026 — GPU model artifact build
 
 Built an isolated CUDA training environment and profiled the laptop's RTX 3050. Prepared 2,304 public clips (2.2 hours) from 157 corpus speaker groups, with 2,132 eligible training utterances after splits and distinct-reference checks. A newly initialized 4,926,393-parameter model completed 5,000 GPU steps in 23.8 minutes. Added a pinned phonetic frontend, padding-invariant reference encoding, a coarse monotonic text hint, conditioning dropout/guidance, reference-consistency training, mixed precision, gradient accumulation, fixed-seed validation, exclusive run locks and best-checkpoint retention. CUDA resume and fine-tuning were exercised separately without changing the exported model.

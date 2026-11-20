@@ -65,13 +65,14 @@ def test_auto_sentiment_changes_standard_delivery_and_keeps_every_word(client, l
         async def analyze(self, text, language):
             return result(label, "classified", "TEST_ONLY")
     class Standard:
-        async def synthesize(self, text, language, *, delivery):
+        async def synthesize(self, text, language, *, delivery, pace, tone):
+            assert pace == 1.15 and tone == "original"
             calls.append((text, language, delivery))
             return Speech(audio_fixture(.5), 24000, "TEST_ONLY")
     client.app.state.providers.sentiment = Classifier()
     client.app.state.providers.standard_tts = Standard()
     text = "హలో! యా... ఇదే మాట."
-    response = client.post("/v1/tts/standard", json={"text":text,"language_code":"te-IN","mood":"auto"})
+    response = client.post("/v1/tts/standard", json={"text":text,"language_code":"te-IN","mood":"auto", "pace":1.15, "tone":"original"})
     assert response.status_code == 200
     assert calls == [(text,"te-IN",expected)]
     assert response.headers["x-text-sentiment"] == label
@@ -80,7 +81,7 @@ def test_auto_sentiment_changes_standard_delivery_and_keeps_every_word(client, l
 
 def test_missing_classifier_is_reported_and_speech_remains_usable(client):
     class Standard:
-        async def synthesize(self, text, language, *, delivery):
+        async def synthesize(self, text, language, *, delivery, pace, tone):
             assert delivery == "calm"
             return Speech(audio_fixture(.5), 24000, "TEST_ONLY")
     client.app.state.providers.standard_tts = Standard()

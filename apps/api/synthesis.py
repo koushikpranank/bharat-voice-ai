@@ -1,7 +1,9 @@
 import hashlib
+import io
 import time
 from uuid import uuid4
 
+import soundfile as sf
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import select
@@ -20,6 +22,8 @@ router = APIRouter(prefix="/v1")
 async def generate(request, p, body, trial=False, session_id=None, generation=None):
     timings = {}
     settings = request.app.state.settings
+    if settings.tts_worker_backend == "f5_openbible_telugu" and body.language_code != "te-IN":
+        raise HTTPException(422, "The local reference-voice model supports Telugu only; choose Telugu")
     cross_language = bool(body.reference_language and body.reference_language != body.language_code)
     if cross_language and not (body.experimental_cross_language and settings.enable_experimental_cross_language
                                and settings.tts_worker_backend == "maya2_native"):
@@ -46,6 +50,8 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
             raise HTTPException(422, "Trial text must be held out from the reference transcript")
     with timed("tts", timings):
         options = {"reference_language": prosody["reference_language"]} if cross_language else {}
+        if settings.tts_worker_backend == "f5_openbible_telugu":
+            options["pace"] = body.pace
         speech = await request.app.state.providers.tts.synthesize(prosody["text"], body.language_code,
                                                                  audio, transcript, **options)
     media_id = uuid4().hex
@@ -95,10 +101,12 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
     mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
                               body.text, body.language_code, body.mood)
     delivery = body.delivery if body.mood == "off" else mood["selected_mood"]
-    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery)
+    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery, pace=body.pace, tone=body.tone)
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
         "X-Delivery-Profile": delivery, "X-Text-Sentiment": mood["sentiment"],
+        "X-Speech-Pace": str(body.pace), "X-Speech-Tone": body.tone,
+        "X-Audio-Duration-Seconds": f"{sf.info(io.BytesIO(speech.audio)).duration:.3f}",
         "X-Sentiment-Status": mood["status"], "X-Mood-Method": "pace_volume_pause_controls",
         "Content-Disposition": 'inline; filename="standard-telugu.wav"',
     })

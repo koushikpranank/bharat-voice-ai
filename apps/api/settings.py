@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     ollama_context_tokens: int = Field(default=4096, ge=2048, le=32768)
     tts_worker_url: str = ""
     tts_worker_key: str = ""
-    tts_worker_backend: Literal["indicf5", "maya2_native"] = "indicf5"
+    tts_worker_backend: Literal["indicf5", "maya2_native", "f5_openbible_telugu"] = "indicf5"
     enable_experimental_cross_language: bool = False
     research_root: Path = Path("data/research")
     research_tenant_id: str = "local"

@@ -8,7 +8,13 @@ import soundfile as sf
 from fastapi import HTTPException
 
 from services.providers import Speech
-from services.standard_voice.delivery import CALM_LENGTH_SCALES, DELIVERIES, join_sentences
+from services.standard_voice.delivery import (
+    CALM_LENGTH_SCALES,
+    DEFAULT_PACE,
+    DELIVERIES,
+    deep_clear,
+    join_sentences,
+)
 
 
 class StandardTeluguVoice:
@@ -24,17 +30,19 @@ class StandardTeluguVoice:
         return bool(self.path and self.path.is_file() and Path(str(self.path) + ".json").is_file()
                     and importlib.util.find_spec("piper"))
 
-    async def synthesize(self, text, language, *, delivery="calm"):
+    async def synthesize(self, text, language, *, delivery="calm", pace=DEFAULT_PACE, tone="deep_clear"):
         if language != "te-IN":
             raise HTTPException(422, "The standard voice supports Telugu. Select Telugu or use a configured cloned voice.")
         if not text.strip():
             raise HTTPException(422, "Enter Telugu text to speak")
         if delivery not in DELIVERIES:
             raise HTTPException(422, "Choose a supported delivery profile")
+        if not .8 <= pace <= 1.5 or tone not in {"original", "deep_clear"}:
+            raise HTTPException(422, "Choose a supported pace and tone")
         async with self.lock:
-            return await asyncio.to_thread(self._synthesize, text.strip(), delivery)
+            return await asyncio.to_thread(self._synthesize, text.strip(), delivery, pace, tone)
 
-    def _synthesize(self, text, delivery="calm"):
+    def _synthesize(self, text, delivery="calm", pace=DEFAULT_PACE, tone="deep_clear"):
         if not self.configured:
             raise HTTPException(503, "Standard Telugu voice is not installed. Run scripts/setup_standard_voice.py, then restart the API.")
         try:
@@ -43,7 +51,7 @@ class StandardTeluguVoice:
                 self.voice = PiperVoice.load(str(self.path), use_cuda=False)
             profile = DELIVERIES[delivery]
             length = (CALM_LENGTH_SCALES[self.voice_name]*profile.length_scale/DELIVERIES["calm"].length_scale
-                      if delivery != "natural" else profile.length_scale)
+                      if delivery != "natural" else profile.length_scale) / pace
             config = SynthesisConfig(length_scale=length, noise_scale=profile.noise_scale,
                                      noise_w_scale=profile.noise_w_scale, volume=profile.volume)
             chunks = list(self.voice.synthesize(text, syn_config=config))
@@ -52,6 +60,8 @@ class StandardTeluguVoice:
                 raise ValueError("Inconsistent generated sample rates")
             rate = rates.pop()
             samples = join_sentences((chunk.audio_float_array for chunk in chunks), rate, delivery)
+            if tone == "deep_clear":
+                samples = deep_clear(samples, rate)
             output = io.BytesIO()
             sf.write(output, samples, rate, format="WAV", subtype="PCM_16")
             raw = output.getvalue()
@@ -61,6 +71,6 @@ class StandardTeluguVoice:
                 rate = audio.getframerate()
             if len(raw) > 32 * 1024 * 1024:
                 raise ValueError("Generated audio exceeds output limit")
-            return Speech(raw, rate, f"piper/te_IN-{self.voice_name.lower()}-medium@7a6c333ec560f0e688371adc2fbb7bbe105028c6/{delivery}")
+            return Speech(raw, rate, f"piper/te_IN-{self.voice_name.lower()}-medium@7a6c333ec560f0e688371adc2fbb7bbe105028c6/{delivery}/pace-{pace:g}/{tone}")
         except (ImportError, OSError, RuntimeError, ValueError, wave.Error):
             raise HTTPException(503, "Local Telugu speech failed. Check the installed Piper runtime and model files.") from None

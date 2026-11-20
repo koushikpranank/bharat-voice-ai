@@ -14,7 +14,8 @@ def test_standard_speech_needs_no_voice_profile_or_reference(client):
     class StandardFixture:
         configured = True
 
-        async def synthesize(self, text, language, *, delivery="calm"):
+        async def synthesize(self, text, language, *, delivery="calm", pace=1.4, tone="deep_clear"):
+            assert pace == 1.4 and tone == "deep_clear"
             calls.append((text, language, delivery))
             return Speech(audio_fixture(.5), 24000, "TEST_STANDARD_FIXTURE_NOT_SPEECH")
     client.app.state.providers.standard_tts = StandardFixture()
@@ -25,6 +26,9 @@ def test_standard_speech_needs_no_voice_profile_or_reference(client):
     assert result.content.startswith(b"RIFF")
     assert calls == [("నమస్కారం", "te-IN", "calm")]
     assert result.headers["x-delivery-profile"] == "calm"
+    assert result.headers["x-speech-pace"] == "1.4"
+    assert result.headers["x-speech-tone"] == "deep_clear"
+    assert result.headers["x-audio-duration-seconds"] == "0.500"
     natural = client.post("/v1/tts/standard", json={"text": "నమస్కారం", "language_code": "te-IN", "delivery": "natural"})
     assert natural.status_code == 200
     assert natural.headers["x-delivery-profile"] == "natural"
@@ -61,7 +65,7 @@ async def test_standard_voice_rejects_blank_text():
         await provider.synthesize("   ", "te-IN")
 
 
-@pytest.mark.parametrize(("voice_name", "length_scale"), [("padmavathi", 1.10), ("venkatesh", 1.55)])
+@pytest.mark.parametrize(("voice_name", "length_scale"), [("padmavathi", 1.10/1.4), ("venkatesh", 1.0/1.4)])
 def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypatch, voice_name, length_scale):
     # Audio fixtures verify the adapter only; real model inference is a separate smoke check.
     import sys
@@ -73,7 +77,7 @@ def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypat
         def synthesize(self, text, *, syn_config):
             assert text == "నమస్కారం"
             assert syn_config.length_scale == length_scale
-            assert syn_config.volume == .55
+            assert syn_config.volume == .70
             samples, rate = sf.read(io.BytesIO(raw))
             yield SimpleNamespace(sample_rate=rate, audio_float_array=samples)
     monkeypatch.setitem(sys.modules, "piper", SimpleNamespace(PiperVoice=None, SynthesisConfig=lambda **kw: SimpleNamespace(**kw)))
@@ -84,9 +88,14 @@ def test_piper_adapter_returns_playable_wave_without_using_a_reference(monkeypat
     assert speech.sample_rate == 24000
     assert speech.audio.startswith(b"RIFF")
     assert voice_name in speech.model_version
-    assert speech.model_version.endswith("/calm")
+    assert speech.model_version.endswith("/calm/pace-1.4/deep_clear")
 
 
 def test_standard_delivery_options_are_validated(client):
     payload = {"text": "నమస్కారం", "language_code": "te-IN", "delivery": "guess_my_emotion"}
     assert client.post("/v1/tts/standard", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("options", [{"pace": 0}, {"pace": 3}, {"tone": "unknown"}])
+def test_standard_pace_and_tone_bounds(client, options):
+    assert client.post("/v1/tts/standard", json={"text": "నమస్కారం", "language_code": "te-IN", **options}).status_code == 422
