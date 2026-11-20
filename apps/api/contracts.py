@@ -26,6 +26,8 @@ class SynthesisRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale
     style: Style = "neutral"
+    reference_language: Locale | None = None
+    experimental_cross_language: bool = False
 
 
 class StandardSpeechRequest(BaseModel):

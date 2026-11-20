@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 20 November 2026 — Scratch training and multilingual Model lab
+
+Added a centrally organized 14-source speech catalogue, public subset downloader with bounded archive ranges, source/license provenance, leakage-aware manifests and a newly initialized 400,545-parameter acoustic model. A real 500-step local run used 78 training clips; the prepared seed contains 119 clips across Telugu, Kannada, Malayalam and Tamil. Checkpoint resumption, local-model fine-tuning and explicitly unvalidated diagnostic inference were exercised. Aggregate evidence is versioned; source audio, private recordings and weights are not. Hindi remains untrained and the diagnostic waveform reconstruction is not a high-fidelity neural vocoder.
+
+The studio's Model lab reports actual local preparation/training status, missing coverage and zero validated cross-language directions. Separate source/output-language routing and a pinned optional pretrained Maya2 Native comparison worker are implemented. The GPU baseline has not run on this laptop; no cloud resources were created. Contract tests across 20 directions do not establish human-like speech or identity preservation. See [training and architecture decisions](TRAINING.md), [dataset choices](../research/DATASETS.md) and [the integrated workflow](MODEL_LAB.md).
+
+Validation: the complete local Python suite passed 107 tests; after tightening streamed archive reads, all 17 dataset/model checks passed, including three additional range checks. All 31 frontend tests, the production build, lint, formatting and frozen lock checks passed. Live studio requests returned HTTP 200 for Model lab and real standard Telugu audio. Visual browser inspection and the GPU comparison were not performed in this session.
+
 ## 20 November 2026 — Measured comparison and calmer standard speech
 
 Added local acoustic comparison tooling for pitch, digital loudness, spectral balance, energy-defined quiet intervals and VAD intervals, with private JSON and scientific plots. Used speaker-confirmed words for matched-text comparisons instead of trusting uncertain automatic language detection. Private recordings, individual measurements and listening candidates remain ignored.

@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     ollama_expected_digest: str = ""
     tts_worker_url: str = ""
     tts_worker_key: str = ""
+    tts_worker_backend: Literal["indicf5", "maya2_native"] = "indicf5"
+    enable_experimental_cross_language: bool = False
+    research_root: Path = Path("data/research")
+    research_tenant_id: str = "local"
     standard_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")
     model_timeout_seconds: int = 180
     analysis_backend: str = "basic"

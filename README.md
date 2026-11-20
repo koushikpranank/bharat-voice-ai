@@ -15,6 +15,9 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 - [Local setup and deployment](docs/RUNBOOK.md)
 - [Security and privacy](docs/SECURITY.md)
 - [What works and what still needs evidence](docs/STATUS.md)
+- [Scratch-model training, decisions and scaling](docs/TRAINING.md)
+- [Model lab and cross-language integration](docs/MODEL_LAB.md)
+- [Central speech dataset catalogue](research/DATASETS.md)
 
 ## Open the prepared project
 

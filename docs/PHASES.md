@@ -29,6 +29,12 @@ Implemented: tenant admission locks, configurable quotas, Redis-capable rate lim
 ## Phase 8 — Release decision
 Implemented: delivery/readiness report, browser screenshots, final reviewer-evidence inspection, API schema export and verification artifacts. The release decision is **NO-GO / evidence pending**, not production approval. Final CI verifies 33 API cases and the web build/audit. Native-speaker panels, identity, MOS, pronunciation, real latency and five-session GPU stress results remain required before release.
 
+## Phase 11 — Multilingual training foundation
+Implemented a central 14-source catalogue with access and license distinctions, bounded public-corpus acquisition, provenance and speaker/text/audio separation, a newly initialized reference-conditioned acoustic model, resumable training and checkpoint fine-tuning. A real CPU run completed 500 steps on 78 training clips from a 119-clip, four-language public seed. This verifies training mechanics, not intelligibility, naturalness or cross-language identity. Hindi and the high-fidelity waveform generator remain missing. Data and weights stay local. Tag: `phase-11-multilingual-training-foundation`.
+
+## Phase 12 — Model lab and cross-language integration
+Implemented the read-only Model lab, explicit reference/output-language contracts, and a pinned optional Maya2 Native GPU comparison worker. The API contract is tested for all 20 directed language pairs; zero directions have passed real voice-quality acceptance. The pretrained comparison has not run on this 4 GB GPU and no paid compute was provisioned. Current standard Telugu speech remains usable. See [the working guide and remaining requirements](MODEL_LAB.md). Tag: `phase-12-cross-language-model-lab`.
+
 ## Pushed implementation snapshots
 - Phase 0 — `3038099`: requirements, model feasibility and decisions.
 - Phase 1 — `64d76cd`: core API, database, encryption, migrations and CI.
@@ -39,5 +45,7 @@ Implemented: delivery/readiness report, browser screenshots, final reviewer-evid
 - Phase 6 — `2138621`: selected-reference gates, evaluation packs, benchmark and panel tools.
 - Phase 7 — `c975457`: security, retention, patched dependencies, Compose and operations docs.
 - Phase 8 — tag `phase-8`: final handoff, reviewer evidence inspection, screenshots, schema and readiness evidence. See the tag for its immutable commit SHA.
+- Phase 11 — `9c91656`, tag `phase-11-multilingual-training-foundation`: public data preparation and real scratch-training foundation.
+- Phase 12 — tag `phase-12-cross-language-model-lab`: studio integration, explicit cross-language contracts and optional GPU comparison worker. See the tag for its immutable commit SHA.
 
 All tags are annotated. No private recordings, credentials, local model weights or generated audio are pushed. Phase tags are implementation milestones; model/release acceptance remains explicitly open.

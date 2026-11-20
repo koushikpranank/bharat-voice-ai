@@ -37,7 +37,8 @@ class LLM(Protocol):
 
 
 class TTS(Protocol):
-    async def synthesize(self, text: str, language: str, reference: bytes, transcript: str) -> Speech: ...
+    async def synthesize(self, text: str, language: str, reference: bytes, transcript: str,
+                         *, reference_language: str | None = None) -> Speech: ...
 
 
 class UnavailableSTT:
@@ -94,14 +95,15 @@ class WorkerTTS:
     def __init__(self, settings):
         self.settings = settings
 
-    async def synthesize(self, text, language, reference, transcript):
+    async def synthesize(self, text, language, reference, transcript, *, reference_language=None):
         if not self.settings.tts_worker_url or not self.settings.tts_worker_key:
-            raise HTTPException(503, "TTS unavailable: configure the reviewed IndicF5 worker")
+            raise HTTPException(503, "TTS unavailable: configure a compatible reference-voice worker")
         try:
             async with httpx.AsyncClient(timeout=self.settings.model_timeout_seconds) as client:
                 result = await client.post(self.settings.tts_worker_url.rstrip("/") + "/synthesize",
                     headers={"Authorization": "Bearer " + self.settings.tts_worker_key},
-                    data={"text": text, "language_code": language, "reference_transcript": transcript},
+                    data={"text": text, "language_code": language, "reference_transcript": transcript,
+                          "reference_language_code": reference_language or language},
                     files={"reference": ("reference.wav", reference, "audio/wav")})
             if result.status_code != 200:
                 raise HTTPException(503, "TTS worker rejected or failed synthesis; check private worker logs")

@@ -44,7 +44,7 @@ export type Capabilities = {
   workflow_mode: "internal" | "reviewed";
   stt: { configured: boolean; backend: string };
   llm: { configured: boolean; model: string };
-  tts: { configured: boolean };
+  tts: { configured: boolean; experimental_cross_language?: boolean };
   standard_tts?: {
     configured: boolean;
     languages: string[];

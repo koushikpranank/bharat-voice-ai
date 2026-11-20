@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AudioLines,
   Headphones,
+  FlaskConical,
   Plus,
   Settings2,
   Volume2,
@@ -13,13 +14,15 @@ import { SpeechPlayground } from "./SpeechPlayground";
 import { ConversationStudio } from "./ConversationStudio";
 import { WorkspaceSettings } from "./WorkspaceSettings";
 import { LanguageSelect, VoiceSelect } from "./StudioFields";
+import { ModelLab } from "./ModelLab";
 
-type Page = "voices" | "playground" | "conversation" | "settings";
+type Page = "voices" | "playground" | "conversation" | "settings" | "research";
 const navigation = [
   { id: "voices", label: "Voices", icon: AudioLines },
   { id: "playground", label: "Playground", icon: Volume2 },
   { id: "conversation", label: "Assistant", icon: Headphones },
   { id: "settings", label: "Settings", icon: Settings2 },
+  { id: "research", label: "Model lab", icon: FlaskConical },
 ] as const;
 const initialLanguages = [
   { language_code: "te-IN", name: "Telugu", native: "తెలుగు" },
@@ -29,6 +32,11 @@ const initialLanguages = [
   { language_code: "ml-IN", name: "Malayalam", native: "മലയാളം" },
 ].map((language) => ({ ...language, readiness: "unvalidated" }));
 const pageCopy: Record<Page, { title: string; description: string }> = {
+  research: {
+    title: "Model lab",
+    description:
+      "Training progress, speech datasets and cross-language evaluation.",
+  },
   voices: {
     title: "Voice studio",
     description: "Add a recording. Save your voice. Try it out.",
@@ -256,7 +264,7 @@ export default function App() {
             </section>
           ) : (
             <>
-              {page !== "settings" && (
+              {page !== "settings" && page !== "research" && (
                 <div className="studio-toolbar">
                   <VoiceSelect
                     voices={voices}
@@ -329,6 +337,7 @@ export default function App() {
                   api={api}
                 />
               )}
+              {page === "research" && <ModelLab api={api} />}
             </>
           )}
           <footer>

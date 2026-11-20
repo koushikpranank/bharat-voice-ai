@@ -18,18 +18,25 @@ router = APIRouter(prefix="/v1")
 
 async def generate(request, p, body, trial=False, session_id=None, generation=None):
     timings = {}
+    settings = request.app.state.settings
+    cross_language = bool(body.reference_language and body.reference_language != body.language_code)
+    if cross_language and not (body.experimental_cross_language and settings.enable_experimental_cross_language
+                               and settings.tts_worker_backend == "maya2_native"):
+        raise HTTPException(409, "Configure the experimental cross-language GPU worker before using a different reference language")
     with request.app.state.db() as db:
         voice = get_voice(db, body.voice_id, p, active=not trial)
         check_consent(db, voice)
-        reference, prosody = plan(db, voice.id, body.language_code, body.style, body.text)
+        reference, prosody = plan(db, voice.id, body.language_code, body.style, body.text,
+                                  body.reference_language, cross_language)
         version, reference_id = voice.version, reference.id
         audio = request.app.state.storage.get(reference.reference_key)
         transcript = reference.transcript
         if trial and prosody["text"] == transcript.strip():
             raise HTTPException(422, "Trial text must be held out from the reference transcript")
     with timed("tts", timings):
+        options = {"reference_language": prosody["reference_language"]} if cross_language else {}
         speech = await request.app.state.providers.tts.synthesize(prosody["text"], body.language_code,
-                                                                 audio, transcript)
+                                                                 audio, transcript, **options)
     media_id = uuid4().hex
     key = f"{p.tenant_id}/{body.voice_id}/{media_id}.generated"
     with request.app.state.db() as db:
@@ -56,7 +63,8 @@ async def generate(request, p, body, trial=False, session_id=None, generation=No
     return {"media_id": media_id, "audio_url": f"/v1/media/{media_id}", "sample_rate": speech.sample_rate,
             "model_version": speech.model_version, "language_code": body.language_code,
             "reference_language": prosody["reference_language"], "speaker_id": voice.speaker_id,
-            "prosody": prosody, "timings_ms": timings}
+            "prosody": prosody, "timings_ms": timings, "experimental_cross_language": cross_language,
+            "identity_quality_validated": False}
 
 
 @router.post("/tts/synthesize")

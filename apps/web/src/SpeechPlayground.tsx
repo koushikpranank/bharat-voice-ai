@@ -34,6 +34,7 @@ export function SpeechPlayground({
   const [text, setText] = useState(samples[language] || ""),
     [style, setStyle] = useState("neutral"),
     [delivery, setDelivery] = useState("calm"),
+    [referenceLanguage, setReferenceLanguage] = useState(language),
     [mode, setMode] = useState<"standard" | "cloned">(
       language === "te-IN" ? "standard" : "cloned",
     ),
@@ -42,7 +43,9 @@ export function SpeechPlayground({
   const cloneReason = voiceActions({
     voice,
     role,
-    language,
+    language: capabilities?.tts.experimental_cross_language
+      ? referenceLanguage
+      : language,
     style,
     ttsConfigured: capabilities?.tts.configured ?? false,
     internal: true,
@@ -74,7 +77,19 @@ export function SpeechPlayground({
     const generated = await api.request<Generation>(
       "/v1/tts/synthesize",
       "POST",
-      { voice_id: voice!.id, text, language_code: language, style },
+      {
+        voice_id: voice!.id,
+        text,
+        language_code: language,
+        style,
+        ...(capabilities?.tts.experimental_cross_language &&
+        referenceLanguage !== language
+          ? {
+              reference_language: referenceLanguage,
+              experimental_cross_language: true,
+            }
+          : {}),
+      },
     );
     setAudio(await api.blob(generated.audio_url));
     setResult(generated);
@@ -112,6 +127,31 @@ export function SpeechPlayground({
               {capabilities?.standard_tts?.label || "a built-in Telugu voice"}.
               No recording is needed.
             </p>
+          )}
+          {!standard && capabilities?.tts.experimental_cross_language && (
+            <label>
+              Reference recording language
+              <select
+                value={referenceLanguage}
+                onChange={(event) => setReferenceLanguage(event.target.value)}
+                disabled={busy}
+              >
+                {[
+                  ...new Set([
+                    language,
+                    ...(voice?.supported_reference_languages || []),
+                  ]),
+                ].map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+              <span className="muted">
+                A different reference language uses the experimental
+                cross-language worker. Voice identity remains unvalidated.
+              </span>
+            </label>
           )}
           <label>
             Text to speak
