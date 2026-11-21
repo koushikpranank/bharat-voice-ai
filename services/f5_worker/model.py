@@ -1,10 +1,13 @@
 """Pinned, pretrained Telugu reference-conditioned inference; no remote model code."""
 import gc
 import io
+import os
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+from services.f5_worker.device import inference_device
 
 MODEL = "multilingual-tts/F5-TTS-OpenBible-Telugu"
 REVISION = "5b28eaae844fd6d1ac5fa79ff88e490172a2d226"
@@ -39,10 +42,8 @@ class TeluguReferenceVoice:
         from f5_tts.model import CFM, DiT
         from vocos import Vocos
 
-        if not torch.cuda.is_available():
-            raise RuntimeError("The local reference-voice worker requires CUDA")
         torch.set_num_threads(4)
-        self.device = "cuda"
+        self.device = inference_device(torch, os.environ.get("BHARAT_CLONE_DEVICE", "auto"))
         self.vocabulary = {char: index for index, char in enumerate((root/"vocab.txt").read_text(encoding="utf-8").splitlines())}
         self.model = CFM(transformer=DiT(dim=1024, depth=22, heads=16, ff_mult=2, text_dim=512,
                           text_mask_padding=True, conv_layers=4, attn_backend="torch", attn_mask_enabled=False,
@@ -60,7 +61,8 @@ class TeluguReferenceVoice:
                        "ema_model.mel_spec.mel_stft.mel_scale.fb", "ema_model.mel_spec.mel_stft.spectrogram.window"}}
         self.model.load_state_dict(weights, strict=True)
         del checkpoint, ema, weights
-        self.model = self.model.half().eval().to(self.device)
+        dtype = torch.float16 if self.device == "cuda" else torch.float32
+        self.model = self.model.to(dtype=dtype).eval().to(self.device)
         gc.collect()
         self.vocoder = Vocos.from_hparams(str(vocoder_root/"config.yaml"))
         self.vocoder.load_state_dict(torch.load(vocoder_root/"pytorch_model.bin", map_location="cpu", weights_only=True))

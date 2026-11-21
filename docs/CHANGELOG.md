@@ -1,5 +1,13 @@
 # Changes after the initial pilot delivery
 
+## 21 November 2026 — Apple-silicon migration preparation
+
+Added an offline private transfer exporter/restorer, consistent SQLite/encrypted-media snapshot, readable visible-message backup, per-file/archive checksums, Mac path rebasing with key preservation, native dependency setup and a cross-platform local launcher. The reference worker now selects CUDA/MPS/CPU explicitly, preserving float16 CUDA inference and using float32 on MPS/CPU. Shared inference requirements are separated from platform-specific Torch wheels. Corpus audio paths can relocate at load time without rewriting their original manifest/fingerprint.
+
+Added a detailed Mac migration guide and continuation handoff. The earlier contextual-emotion proposal is saved as a plan; its proposed Phases 17–20 have not been implemented. The private archive and chat/data/credentials remain ignored, not pushed. Native Mac inference, microphone capture and app Handoff still require confirmation on the destination.
+
+Validation: all 159 Python tests, 32 frontend tests, web production build, formatting, Python lint, frozen lock, Bash syntax and PowerShell parsing passed on Windows. Official package metadata was checked for Apple-silicon wheels. These checks do not establish a completed Mac installation or MPS voice-quality approval.
+
 ## 20 November 2026 — Selectable male and soft female Telugu voices
 
 Added a Speaking voice selector offering the existing Venkatesh male checkpoint and installed Padmavathi female checkpoint. The male voice remains the default at the same brisk pace. The female option uses a gentler balanced pace, slightly softer synthesis, low-mid warmth, retained articulation presence and mild upper-frequency smoothing. Both use the same concise sentence-gap and edge handling. Selecting a voice loads its defaults, clears the previous preview and labels the new audio/download with the actual generating voice.

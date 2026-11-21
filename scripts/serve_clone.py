@@ -12,7 +12,10 @@ if __name__ == "__main__":
     receipt = json.loads((root/"data/models/f5-openbible-telugu/bharat-source.json").read_text(encoding="utf-8"))
     if receipt.get("revision") != REVISION:
         raise SystemExit("Verify the pinned model with scripts/setup_local_clone.py first")
-    os.environ["WORKER_API_KEY"] = Settings().tts_worker_key
+    settings = Settings()
+    os.environ["WORKER_API_KEY"] = settings.tts_worker_key
+    os.environ["BHARAT_CLONE_DEVICE"] = settings.tts_worker_device
+    os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["HF_HUB_DISABLE_TELEMETRY"] = "1"
     os.environ["WANDB_MODE"] = "disabled"

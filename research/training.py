@@ -52,11 +52,11 @@ def evaluate(model, dataset, speaker_ids, config, device, dtype, mixed):
 
 
 def read_manifest(path):
+    from research.asset_paths import manifest_audio_path
     path = Path(path)
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
     for row in rows:
-        if not Path(row["audio_path"]).is_absolute():
-            row["audio_path"] = str((path.parent.parent/row["audio_path"]).resolve())
+        row["audio_path"] = manifest_audio_path(row["audio_path"],path)
     return rows
 
 

@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     tts_worker_url: str = ""
     tts_worker_key: str = ""
     tts_worker_backend: Literal["indicf5", "maya2_native", "f5_openbible_telugu"] = "indicf5"
+    tts_worker_device: Literal["auto", "cuda", "mps", "cpu"] = "auto"
     enable_experimental_cross_language: bool = False
     research_root: Path = Path("data/research")
     research_tenant_id: str = "local"

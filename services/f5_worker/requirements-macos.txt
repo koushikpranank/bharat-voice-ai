@@ -1,0 +1,4 @@
+# Native Apple-silicon packages; do not install CUDA wheels on macOS.
+torch==2.8.0
+torchaudio==2.8.0
+-r requirements-common.txt

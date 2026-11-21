@@ -35,6 +35,7 @@ def authenticate(value):
 def health(authorization: str = Header(default="")):
     authenticate(authorization)
     return {"ready":True,"model":MODEL,"revision":REVISION,"languages":["te-IN"],
+            "device":getattr(app.state.model,"device","unreported"),
             "pretrained":True,"identity_quality_validated":False}
 
 

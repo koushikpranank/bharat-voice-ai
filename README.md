@@ -22,6 +22,9 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 - [Build and use the GPU model artifact](docs/GPU_MODEL_BUILD.md)
 - [Two-second Telugu delivery and local reference-voice setup](docs/VOICE_DELIVERY_AND_LOCAL_CLONE.md)
 - [Choose the male or soft female Telugu voice](docs/STANDARD_TELUGU_VOICE.md)
+- [Proposed contextual emotion and expressive-voice build plan](docs/EMOTION_CONTEXT_BUILD_PLAN.md)
+- [Move the project and chat to an Apple-silicon Mac](docs/MAC_MIGRATION.md)
+- [Continuation handoff and current project state](docs/PROJECT_HANDOFF.md)
 
 ## Open the prepared project
 
