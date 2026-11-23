@@ -53,7 +53,7 @@ def test_tone_preserves_duration_pitch_headroom_and_input():
     assert np.argmax(spectra[1]) == 150
 
 
-def test_soft_tone_smooths_upper_frequencies_without_masking_presence_or_shifting_pitch():
+def test_tone_preserves_upper_frequencies_and_adds_presence():
     rate = 24000
     t = np.arange(rate)/rate
     original = (.2*np.sin(2*np.pi*220*t)+.12*np.sin(2*np.pi*2500*t)+.1*np.sin(2*np.pi*7000*t)).astype(np.float32)
@@ -63,7 +63,7 @@ def test_soft_tone_smooths_upper_frequencies_without_masking_presence_or_shiftin
     assert np.argmax(after) == 220
     assert after[220] > before[220]
     assert after[2500] >= before[2500]
-    assert after[7000] < before[7000]
+    assert after[7000] == pytest.approx(before[7000], rel=.005)
     assert abs(result).max() < .95
 
 
@@ -80,3 +80,22 @@ def test_invalid_samples_and_empty_generation_fail_explicitly():
         join_sentences([np.array([float("nan")])], 1000, "calm")
     with pytest.raises(ValueError, match="No generated"):
         join_sentences([], 1000, "calm")
+
+
+def test_emotion_transition_eases_levels_without_changing_sentence_length():
+    from services.standard_voice.delivery import smooth_delivery_boundaries
+
+    rate = 22050
+    time = np.arange(rate) / rate
+    left = (.20 * np.sin(2 * np.pi * 440 * time)).astype(np.float32)
+    right = (.12 * np.sin(2 * np.pi * 440 * time)).astype(np.float32)
+    tail, head = smooth_delivery_boundaries([left, right], rate, ["angry", "sad"])
+    window = rate // 30
+
+    def rms(samples):
+        return np.sqrt(np.mean(samples ** 2))
+
+    assert len(tail) == len(left) and len(head) == len(right)
+    np.testing.assert_array_equal(tail[:rate // 2], left[:rate // 2])
+    np.testing.assert_array_equal(head[rate // 2:], right[rate // 2:])
+    assert abs(rms(tail[-window:]) - rms(head[:window])) < abs(rms(left[-window:]) - rms(right[:window])) / 2

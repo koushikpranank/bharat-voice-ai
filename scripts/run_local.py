@@ -51,6 +51,8 @@ def main():
             if not ollama:
                 raise SystemExit("Install Ollama for Mac first, or omit --with-ollama")
             environment = {**os.environ,"OLLAMA_MODELS":str(ROOT/"data/models/ollama"),"OLLAMA_HOST":"127.0.0.1:11434"}
+            if settings.ollama_cpu_only:
+                environment["OLLAMA_LLM_LIBRARY"] = "cpu"
             start("ollama",[ollama,"serve"],env=environment)
         if not args.without_clone and settings.tts_worker_backend == "f5_openbible_telugu" and settings.tts_worker_url == "http://127.0.0.1:8001" and not listening(8001):
             clone_python = ROOT/".local"/("gpu-venv/Scripts/python.exe" if sys.platform == "win32" else "clone-venv/bin/python")

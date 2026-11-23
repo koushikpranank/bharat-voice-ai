@@ -50,7 +50,7 @@ def interrupt_session(request, session_id, p):
     return {"event": "interrupted", "session_id": session_id}
 
 
-async def transcribe_audio(request, audio, language, spelling_hints=None):
+async def transcribe_audio(request, audio, language, spelling_hints=None, *, quick=False):
     from starlette.concurrency import run_in_threadpool
     decoded, rate = await run_in_threadpool(decode, audio)
     if abs(decoded).max() < 0.00001:
@@ -58,6 +58,8 @@ async def transcribe_audio(request, audio, language, spelling_hints=None):
     clean = wav_bytes(decoded.mean(axis=1), rate)
     try:
         options = {"spelling_hints": spelling_hints} if spelling_hints else {}
+        if quick:
+            options["quick"] = True
         return await asyncio.wait_for(request.app.state.providers.stt.transcribe(clean, language, **options),
                                        request.app.state.settings.model_timeout_seconds)
     except TimeoutError:
@@ -130,7 +132,7 @@ def capabilities(request: Request, p=Depends(authenticate)):
             "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
                              "voices": getattr(standard,"options",[]), "default_voice": getattr(standard,"default_voice",None),
                              "languages": ["te-IN"], "label": getattr(standard, "label", "Standard Telugu voice"),
-                             "delivery_profiles": ["calm", "natural", "warm", "empathetic"], "default_delivery": "calm",
+                             "delivery_profiles": ["calm", "natural", "warm", "empathetic", "happy", "excited", "sad", "angry"], "default_delivery": "calm",
                              "default_pace": 1.4, "default_tone": "deep_clear", "voice_cloning": False},
             "sentiment": {"configured": bool(settings.ollama_model), "backend": "local_ollama_text_polarity",
                           "quality_validated": False, "moods": ["off", "auto", "calm", "warm", "empathetic"]},
@@ -148,7 +150,7 @@ def evaluation_pack(language_code: Locale, p=Depends(authenticate)):
 @router.post("/stt/transcribe")
 async def transcribe(request: Request, language_code: Locale | None = Form(None), file: UploadFile = File(...),
                      spelling_hints: str | None = Form(None, max_length=500),
-                     p=Depends(authenticate)):
+                     quick: bool = Form(False), p=Depends(authenticate)):
     require_role(p, "admin", "operator", "enroller")
     raw = await file.read(request.app.state.settings.max_upload_bytes + 1)
     await file.close()
@@ -157,7 +159,7 @@ async def transcribe(request: Request, language_code: Locale | None = Form(None)
     timings = {}
     with timed("stt", timings):
         try:
-            transcript = await transcribe_audio(request, raw, language_code, spelling_hints)
+            transcript = await transcribe_audio(request, raw, language_code, spelling_hints, quick=quick)
         except RecognitionIssue as issue:
             return {"text": "", "language_code": language_code, "language_confidence": 0,
                     "partial": False, "status": issue.code, "message": issue.detail, "timings_ms": timings}
@@ -191,8 +193,10 @@ async def text_preview(body: TextTurn, request: Request, p=Depends(authenticate)
     timings = {}
     with timed("sentiment", timings):
         mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
-                                  body.text, body.language_code, body.mood)
+                                  body.text, body.language_code, body.mood, context="reply" if body.spoken_reply else None)
     tone_options = {"delivery_intent":mood["selected_mood"]} if body.mood != "off" else {}
+    if body.spoken_reply:
+        tone_options["spoken_reply"] = True
     with timed("llm", timings):
         try:
             reply = await asyncio.wait_for(request.app.state.providers.llm.respond(

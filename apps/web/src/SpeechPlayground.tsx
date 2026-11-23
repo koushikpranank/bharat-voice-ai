@@ -18,6 +18,91 @@ const samples: Record<string, string> = {
   "kn-IN": "ನಮಸ್ಕಾರ, ನಿಮಗೆ ಹೇಗೆ ಸಹಾಯ ಮಾಡಬಹುದು?",
   "ml-IN": "നമസ്കാരം, നിങ്ങളെ എങ്ങനെ സഹായിക്കാം?",
 };
+// The first notch keeps Piper's original rate or pauses.
+const originalRate = 90;
+const originalPause = 50;
+const pacingPresets = {
+  original: {
+    label: "Original voice delivery",
+    values: {
+      target_wpm: originalRate,
+      pause_ms: originalPause,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 0,
+      fillers: 0,
+    },
+  },
+  casual: {
+    label: "Casual conversation · 120–150 WPM",
+    values: {
+      target_wpm: 135,
+      pause_ms: 150,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 1,
+      fillers: 1,
+    },
+  },
+  news: {
+    label: "News & podcasts · 110–130 WPM",
+    values: {
+      target_wpm: 120,
+      pause_ms: 190,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 2,
+      fillers: 0,
+    },
+  },
+  storytelling: {
+    label: "Audiobooks & storytelling · 100–120 WPM",
+    values: {
+      target_wpm: 110,
+      pause_ms: 320,
+      gain_db: 0,
+      bass_db: 1,
+      clarity_db: 1,
+      fillers: 0,
+    },
+  },
+  dialogue: {
+    label: "Movie dialogue & debates · 150–180+ WPM",
+    values: {
+      target_wpm: 165,
+      pause_ms: 100,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 2,
+      fillers: 1,
+    },
+  },
+};
+
+const tuningSliders = [
+  {
+    key: "target_wpm",
+    label: "Speaking rate",
+    min: originalRate,
+    max: 195,
+    step: 5,
+    unit: "WPM",
+  },
+  {
+    key: "pause_ms",
+    label: "Sentence pause",
+    min: originalPause,
+    max: 500,
+    step: 10,
+    unit: "ms",
+  },
+  { key: "gain_db", label: "Volume", min: -12, max: 6, step: 1, unit: "dB" },
+  { key: "bass_db", label: "Bass", min: -6, max: 6, step: 1, unit: "dB" },
+  { key: "clarity_db", label: "Clarity", min: -6, max: 6, step: 1, unit: "dB" },
+  { key: "fillers", label: "Fillers", min: 0, max: 2, step: 1, unit: "" },
+] as const;
+const fillerLabels = ["Off", "Subtle", "Occasional"];
+
 export function SpeechPlayground({
   api,
   voice,
@@ -38,13 +123,21 @@ export function SpeechPlayground({
   onSettings: () => void;
 }) {
   const [text, setText] = useState(samples[language] || ""),
+    [pronunciationText, setPronunciationText] = useState(""),
     [style, setStyle] = useState("neutral"),
     [delivery, setDelivery] = useState("calm"),
     [standardVoice, setStandardVoice] = useState<string | null>(null),
+    [pacingPreset, setPacingPreset] =
+      useState<keyof typeof pacingPresets>("original"),
+    [tuning, setTuning] = useState(pacingPresets.original.values),
     [pace, setPace] = useState<number | null>(null),
     [generatedVoice, setGeneratedVoice] = useState<string | null>(null),
     [tone, setTone] = useState("deep_clear"),
-    [duration, setDuration] = useState<string | null>(null),
+    [audioStats, setAudioStats] = useState<{
+      duration: string;
+      wpm: string;
+      fillers: number;
+    } | null>(null),
     [mood, setMood] = useState("auto"),
     [moodResult, setMoodResult] = useState<MoodResult | null>(null),
     [referenceLanguage, setReferenceLanguage] = useState(language),
@@ -70,7 +163,6 @@ export function SpeechPlayground({
   const selectedVoice = standardVoices.find(
     (item) => item.id === selectedVoiceId,
   );
-  const effectivePace = pace ?? selectedVoice?.default_pace ?? 1.4;
   const selectedLabel =
     selectedVoice?.label || capabilities?.standard_tts?.label || "తెలుగు";
   const generatedLabel =
@@ -93,9 +185,31 @@ export function SpeechPlayground({
     setAudio(null);
     setResult(null);
     setMoodResult(null);
-    setDuration(null);
+    setAudioStats(null);
     setGeneratedVoice(null);
     if (standard) {
+      const pronunciations = pronunciationText
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .map((line) => {
+          const [word, sayAs, extra] = line
+            .split("=")
+            .map((part) => part.trim());
+          if (!word || !sayAs || extra !== undefined)
+            throw new Error(
+              "Enter one pronunciation per line as word = spoken spelling.",
+            );
+          return { word, say_as: sayAs };
+        });
+      const { target_wpm, pause_ms, ...effects } = tuning;
+      const overrides = {
+        ...effects,
+        ...(target_wpm !== originalRate ? { target_wpm } : {}),
+        ...(pause_ms !== originalPause ? { pause_ms } : {}),
+      };
+      const hasOverrides = Object.values(overrides).some(
+        (value) => value !== 0,
+      );
       setAudio(
         await api.blob(
           "/v1/tts/standard",
@@ -105,7 +219,9 @@ export function SpeechPlayground({
             language_code: language,
             delivery,
             mood,
-            pace: effectivePace,
+            ...(hasOverrides ? { tuning: overrides } : {}),
+            ...(pace !== null ? { pace } : {}),
+            ...(pronunciations.length ? { pronunciations } : {}),
             tone,
             voice: selectedVoiceId,
           },
@@ -113,9 +229,16 @@ export function SpeechPlayground({
             setGeneratedVoice(
               headers.get("X-Standard-Voice") || selectedVoiceId,
             );
-            setDuration(headers.get("X-Audio-Duration-Seconds"));
+            setAudioStats({
+              duration: headers.get("X-Audio-Duration-Seconds") || "",
+              wpm: headers.get("X-Audio-WPM") || "",
+              fillers: Number(headers.get("X-Filler-Count") || 0),
+            });
             setMoodResult({
               sentiment: headers.get("X-Text-Sentiment") || "uncertain",
+              emotion: headers.get("X-Text-Emotion") || undefined,
+              sentence_delivery:
+                headers.get("X-Sentence-Delivery") || undefined,
               status: headers.get("X-Sentiment-Status") || "unavailable",
               selected_mood: headers.get("X-Delivery-Profile") || delivery,
               delivery_applied: true,
@@ -167,10 +290,11 @@ export function SpeechPlayground({
                 setMode(event.target.value as "standard" | "cloned");
                 setAudio(null);
                 setResult(null);
+                setMood("auto");
               }}
               disabled={busy}
             >
-              <option value="standard">Standard Telugu voices</option>
+              <option value="standard">Telugu & English voices</option>
               <option value="cloned">My recorded voice — experimental</option>
             </select>
           </label>
@@ -185,11 +309,11 @@ export function SpeechPlayground({
                     (item) => item.id === event.target.value,
                   );
                   setStandardVoice(event.target.value);
-                  setPace(next?.default_pace ?? 1.4);
                   setTone(next?.default_tone || "deep_clear");
+                  setPace(null);
                   setAudio(null);
                   setResult(null);
-                  setDuration(null);
+                  setAudioStats(null);
                   setMoodResult(null);
                   setGeneratedVoice(null);
                 }}
@@ -256,6 +380,26 @@ export function SpeechPlayground({
               disabled={busy}
             />
           </label>
+          {standard && (
+            <details>
+              <summary>Pronunciation</summary>
+              <label>
+                Word = spoken spelling
+                <textarea
+                  value={pronunciationText}
+                  onChange={(event) => setPronunciationText(event.target.value)}
+                  placeholder="UPI = U P I"
+                  maxLength={2400}
+                  disabled={busy}
+                />
+              </label>
+              <p className="muted">
+                Mix Telugu and English in the script. Enter one pronunciation
+                per line for names, abbreviations, or Telugu words that need a
+                correction.
+              </p>
+            </details>
+          )}
           <label>
             Mood and delivery
             <select
@@ -263,10 +407,22 @@ export function SpeechPlayground({
               onChange={(event) => setMood(event.target.value)}
               disabled={busy}
             >
-              <option value="auto">Auto — follow text sentiment</option>
+              <option value="auto">
+                {standard
+                  ? "Auto — use context and emotion"
+                  : "Auto — follow text sentiment"}
+              </option>
               <option value="calm">Calm</option>
               <option value="warm">Warm</option>
               <option value="empathetic">Gentle and empathetic</option>
+              {standard && (
+                <>
+                  <option value="happy">Happy</option>
+                  <option value="excited">Excited</option>
+                  <option value="sad">Sad</option>
+                  <option value="angry">Angry</option>
+                </>
+              )}
               <option value="off">Use delivery options below</option>
             </select>
             <span className="muted">
@@ -275,15 +431,82 @@ export function SpeechPlayground({
             </span>
           </label>
           {standard ? (
-            <details>
-              <summary>Delivery options</summary>
+            <details className="audio-tuning" open>
+              <summary>Audio tuning</summary>
               <label>
-                Pace
+                Pacing context
                 <select
-                  value={effectivePace}
-                  onChange={(event) => setPace(Number(event.target.value))}
+                  value={pacingPreset}
+                  onChange={(event) => {
+                    const preset = event.target
+                      .value as keyof typeof pacingPresets;
+                    setPacingPreset(preset);
+                    setTuning(pacingPresets[preset].values);
+                  }}
                   disabled={busy}
                 >
+                  {Object.entries(pacingPresets).map(([key, preset]) => (
+                    <option key={key} value={key}>
+                      {preset.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="tuning-sliders">
+                {tuningSliders.map(({ key, label, min, max, step, unit }) => {
+                  const value = tuning[key];
+                  const display =
+                    key === "fillers"
+                      ? fillerLabels[value]
+                      : (key === "target_wpm" && value === originalRate) ||
+                          (key === "pause_ms" && value === originalPause)
+                        ? "Original"
+                        : `${value} ${unit}`;
+                  return (
+                    <label key={key}>
+                      <span className="slider-header">
+                        {label}
+                        <span aria-hidden="true">{display}</span>
+                      </span>
+                      <input
+                        type="range"
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={value}
+                        aria-valuetext={display}
+                        onChange={(event) =>
+                          setTuning({
+                            ...tuning,
+                            [key]: Number(event.target.value),
+                          })
+                        }
+                        disabled={busy}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setTuning(pacingPresets[pacingPreset].values)}
+                disabled={busy}
+              >
+                Reset preset
+              </button>
+              <label>
+                Voice pace
+                <select
+                  value={pace ?? ""}
+                  onChange={(event) =>
+                    setPace(
+                      event.target.value ? Number(event.target.value) : null,
+                    )
+                  }
+                  disabled={busy}
+                >
+                  <option value="">Voice default</option>
                   <option value={1.4}>Brisk — faster and clear</option>
                   <option value={1.15}>Balanced</option>
                   <option value={1}>Measured</option>
@@ -296,7 +519,7 @@ export function SpeechPlayground({
                   onChange={(event) => setTone(event.target.value)}
                   disabled={busy}
                 >
-                  <option value="deep_clear">Deeper and clear</option>
+                  <option value="deep_clear">Clear and balanced</option>
                   <option value="original">Original tone</option>
                 </select>
               </label>
@@ -312,8 +535,8 @@ export function SpeechPlayground({
                 </select>
               </label>
               <p className="muted">
-                Pace and tone apply with every mood. Speaking style applies when
-                mood is off. Your words stay unchanged.
+                Original keeps the voice’s own rate and pauses. Move a slider to
+                override it. The preview shows the measured rate.
               </p>
             </details>
           ) : (
@@ -369,9 +592,17 @@ export function SpeechPlayground({
         {audio && moodResult && moodResult.status !== "off" && (
           <div role="status" className="notice">
             <p>
-              Delivery: {moodResult.selected_mood} · Text sentiment:{" "}
-              {moodResult.sentiment}
+              Delivery: {moodResult.selected_mood}
+              {moodResult.emotion
+                ? ` · Text emotion: ${moodResult.emotion}`
+                : moodResult.status !== "manual"
+                  ? ` · Text sentiment: ${moodResult.sentiment}`
+                  : ""}
             </p>
+            {moodResult.selected_mood === "varied" &&
+              moodResult.sentence_delivery && (
+                <p>Sentence delivery: {moodResult.sentence_delivery}</p>
+              )}
             <p className="muted">
               {moodResult.status === "manual"
                 ? "You selected this delivery. "
@@ -381,7 +612,7 @@ export function SpeechPlayground({
                     ? "The wording was uncertain; calm delivery was used. "
                     : ""}
               {standard
-                ? "Pace, volume and pauses guide delivery; expressive emotion is not validated."
+                ? "Delivery applies small changes in loudness and tone."
                 : moodResult.delivery_applied
                   ? "A matching reference style was selected."
                   : "A neutral reference was used; an emotional voice change is not available for this recording."}
@@ -412,8 +643,12 @@ export function SpeechPlayground({
               {standard
                 ? `Standard voice · ${generatedLabel}`
                 : "Generated using your recording · voice similarity needs a listening check"}
-              {standard && duration
-                ? ` · ${Number(duration).toFixed(2)} seconds`
+              {standard && audioStats?.duration
+                ? ` · ${Number(audioStats.duration).toFixed(2)} seconds`
+                : ""}
+              {standard && audioStats?.wpm ? ` · ${audioStats.wpm} WPM` : ""}
+              {standard && audioStats?.fillers
+                ? ` · ${audioStats.fillers} filler${audioStats.fillers === 1 ? "" : "s"} added`
                 : ""}
             </p>
             {result && (

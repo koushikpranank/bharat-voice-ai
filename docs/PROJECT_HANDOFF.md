@@ -1,5 +1,12 @@
 # Bharat Voice AI — continuation handoff
 
+## 23 November 2026 — Current Mac CPU voice work
+
+The Apple-silicon local studio is operational with CPU recognition, CPU-only Ollama requests, Piper speech, and optional Hima Telugu/English preview voices. Contextual delivery, subtle emotion controls, sentence-transition smoothing, tuning sliders, optional fillers, and pronunciation corrections are implemented. The default sound uses the original voice pace with minimal bass processing.
+
+Read [CPU voice studio](CPU_VOICE_STUDIO.md) for reproducible setup, exact model revision, API fields, measurements, and unresolved quality issues. Earlier Windows-only observations and proposed emotion phases below are historical context. The current implementation uses bounded DSP delivery controls and local text classification. Trained human-like emotional performance and native pronunciation acceptance remain outstanding.
+
+
 Updated: 21 November 2026. This is a project-state summary, not a substitute for the full conversation or an instruction to repeat completed work.
 
 ## Current user request

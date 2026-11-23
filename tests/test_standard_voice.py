@@ -99,3 +99,52 @@ def test_standard_delivery_options_are_validated(client):
 @pytest.mark.parametrize("options", [{"pace": 0}, {"pace": 3}, {"tone": "unknown"}])
 def test_standard_pace_and_tone_bounds(client, options):
     assert client.post("/v1/tts/standard", json={"text": "నమస్కారం", "language_code": "te-IN", **options}).status_code == 422
+
+
+def test_pronunciation_overrides_match_whole_words_and_preserve_other_text():
+    from services.standard_voice.pronunciation import Pronunciation, apply_pronunciations
+
+    entries = [Pronunciation(word="UPI", say_as="U P I")]
+    assert apply_pronunciations("UPI, superUPI మరియు upi.", entries) == "U P I, superUPI మరియు U P I."
+
+
+def test_bilingual_input_keeps_original_scripts_and_word_order():
+    from services.standard_voice.pronunciation import spoken_spans
+
+    text = "నమస్కారం, check the receipt. మీ order number పంపండి."
+    spans = spoken_spans(text)
+    assert spans == [
+        ("te", "నమస్కారం, "), ("en", "check the receipt. "), ("te", "మీ "),
+        ("en", "order number "), ("te", "పంపండి."),
+    ]
+    assert "".join(span for _, span in spans) == text
+
+
+def test_mixed_paragraph_keeps_word_context_and_one_pace():
+    from dataclasses import dataclass
+
+    import numpy as np
+
+    @dataclass
+    class Config:
+        length_scale: float = 1.0
+        noise_scale: float = .5
+        noise_w_scale: float = .6
+
+    class Voice:
+        config = SimpleNamespace(sample_rate=22050)
+
+        def __init__(self):
+            self.calls = []
+
+        def synthesize(self, text, *, syn_config):
+            self.calls.append((text, syn_config.length_scale))
+            yield SimpleNamespace(audio_float_array=np.full(2205, .1, dtype=np.float32))
+
+    provider = StandardTeluguVoice(SimpleNamespace(standard_voice_model_path=""))
+    provider.voice = Voice()
+    audio, rate = provider._read_mixed("దయచేసి payment receipt చూడండి.\n\nధన్యవాదాలు.", Config(), "calm", None)
+    assert provider.voice.calls == [
+        ("దయచేసి payment receipt చూడండి.", 1.0), ("ధన్యవాదాలు.", 1.0),
+    ]
+    assert rate == 22050 and audio.size > 2 * 2205

@@ -43,6 +43,8 @@ export type Generation = {
 };
 export type MoodResult = {
   sentiment: string;
+  emotion?: string;
+  sentence_delivery?: string;
   status: string;
   selected_mood: string;
   delivery_applied?: boolean;
@@ -114,9 +116,11 @@ export class Api {
     method = "GET",
     body?: unknown,
     onHeaders?: (headers: Headers) => void,
+    signal?: AbortSignal,
   ) {
     const response = await fetch(path, {
       method,
+      signal,
       headers: {
         ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
         ...(body ? { "Content-Type": "application/json" } : {}),

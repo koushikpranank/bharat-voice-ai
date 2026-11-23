@@ -24,7 +24,7 @@ export function ConversationStudio({
   run: RunAction;
   onError: (message: string) => void;
 }) {
-  const [mode, setMode] = useState<"text" | "voice">("text"),
+  const [mode, setMode] = useState<"text" | "voice" | "piper" | null>(null),
     [session, setSession] = useState(""),
     [processing, setProcessing] = useState(false),
     [messages, setMessages] = useState<Turn[]>([]),
@@ -35,6 +35,13 @@ export function ConversationStudio({
     generation = useRef(0),
     player = useRef<HTMLAudioElement>(null),
     objectUrl = useRef("");
+  const piperVoices =
+    language === "te-IN"
+      ? (capabilities?.standard_tts?.voices?.filter(
+          (voice) => voice.configured,
+        ) ?? [])
+      : [];
+  const activeMode = mode ?? (piperVoices.length ? "piper" : "text");
   const reason = voiceActions({
     voice,
     role,
@@ -126,23 +133,46 @@ export function ConversationStudio({
   return (
     <>
       <div className="mode-switch" aria-label="Assistant mode">
+        {piperVoices.length > 0 && (
+          <button
+            className={activeMode === "piper" ? "selected" : ""}
+            aria-pressed={activeMode === "piper"}
+            onClick={() => {
+              interrupt();
+              setMode("piper");
+            }}
+          >
+            Piper voice assistant
+          </button>
+        )}
         <button
-          className={mode === "text" ? "selected" : ""}
-          aria-pressed={mode === "text"}
-          onClick={() => setMode("text")}
+          className={activeMode === "text" ? "selected" : ""}
+          aria-pressed={activeMode === "text"}
+          onClick={() => {
+            interrupt();
+            setMode("text");
+          }}
         >
           Text assistant
         </button>
-        <button
-          className={mode === "voice" ? "selected" : ""}
-          aria-pressed={mode === "voice"}
-          onClick={() => setMode("voice")}
-        >
-          Voice assistant
-        </button>
+        {capabilities?.tts.configured && (
+          <button
+            className={activeMode === "voice" ? "selected" : ""}
+            aria-pressed={activeMode === "voice"}
+            onClick={() => setMode("voice")}
+          >
+            Recorded voice assistant
+          </button>
+        )}
       </div>
-      {mode === "text" ? (
-        <ReasoningPreview api={api} language={language} onError={onError} />
+      {activeMode !== "voice" ? (
+        <ReasoningPreview
+          key={activeMode}
+          api={api}
+          language={language}
+          onError={onError}
+          piperVoices={activeMode === "piper" ? piperVoices : undefined}
+        />
       ) : (
         <section className="panel conversation-panel">
           <div className="section-title">

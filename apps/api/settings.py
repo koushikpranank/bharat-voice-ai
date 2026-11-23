@@ -27,9 +27,11 @@ class Settings(BaseSettings):
     media_ttl_seconds: int = 3600
     stt_backend: str = "unavailable"
     whisper_model_path: str = ""
+    whisper_cpu_threads: int = Field(default=0, ge=0)
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
     ollama_url: str = "http://127.0.0.1:11434"
+    ollama_cpu_only: bool = False
     ollama_model: str = ""
     ollama_expected_digest: str = ""
     sentiment_timeout_seconds: int = Field(default=30, ge=1, le=60)
@@ -42,6 +44,7 @@ class Settings(BaseSettings):
     research_root: Path = Path("data/research")
     research_tenant_id: str = "local"
     research_artifact_path: str = ""
+    bilingual_voice_model_path: str = ""
     standard_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")
     standard_male_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-venkatesh-medium.onnx")
     standard_female_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")

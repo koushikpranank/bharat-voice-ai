@@ -123,3 +123,73 @@ def test_assistant_uses_input_sentiment_for_reply_tone_without_rewriting_input(c
     assert response.status_code == 200
     assert response.json()["input_sentiment"]["selected_mood"] == "empathetic"
     assert calls == [(payload["text"],"te-IN")]
+
+
+async def test_detected_anger_is_read_firmly_but_answered_calmly(monkeypatch):
+    original = httpx.AsyncClient
+
+    def handle(request):
+        payload = json.loads(request.content)
+        assert payload["options"]["num_gpu"] == 0
+        assert json.loads(payload["messages"][-1]["content"])["text"] == "నాకు చాలా కోపంగా ఉంది!"
+        return httpx.Response(200, json={"message": {"content": '{"emotion":"anger"}'}})
+
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: original(
+        transport=httpx.MockTransport(handle), **kwargs,
+    ))
+    provider = LocalSentiment(SimpleNamespace(
+        ollama_model="TEST_ONLY", ollama_expected_digest="", ollama_url="http://localhost:11434",
+        sentiment_timeout_seconds=1, ollama_cpu_only=True,
+    ))
+    text = "నాకు చాలా కోపంగా ఉంది!"
+    reading = await choose_mood(provider, text, "te-IN", "auto", context="reading")
+    reply = await choose_mood(provider, text, "te-IN", "auto", context="reply")
+    assert reading["emotion"] == reply["emotion"] == "anger"
+    assert reading["selected_mood"] == "angry"
+    assert reply["selected_mood"] == "calm"
+
+
+def test_piper_auto_changes_delivery_at_sentence_boundaries(client):
+    sentences = ["మనం గెలిచాం!", "మా కుటుంబాన్ని మిస్ అవుతున్నాను."]
+
+    class Classifier:
+        async def interpret_sentences(self, parts, language):
+            assert parts == sentences
+            assert language == "te-IN"
+            return ["joy", "sadness"]
+
+    class Standard:
+        async def synthesize_passage(self, parts, deliveries, language, **options):
+            assert parts == sentences
+            assert deliveries == ["happy", "sad"]
+            return Speech(audio_fixture(.5), 24000, "TEST_ONLY")
+
+    client.app.state.providers.sentiment = Classifier()
+    client.app.state.providers.standard_tts = Standard()
+    response = client.post("/v1/tts/standard", json={
+        "text": " ".join(sentences), "language_code": "te-IN", "mood": "auto",
+    })
+    assert response.status_code == 200
+    assert response.headers["x-text-emotion"] == "mixed"
+    assert response.headers["x-delivery-profile"] == "varied"
+    assert response.headers["x-sentence-delivery"] == "happy, sad"
+
+
+def test_tuning_inserts_fillers_only_when_requested_and_reports_measured_wpm(client):
+    text = "ఈ రోజు మనం తెలుగు భాష గురించి మాట్లాడుకుందాం."
+    scripts = []
+
+    class Standard:
+        async def synthesize(self, script, language, *, delivery, pace, tone):
+            scripts.append(script)
+            return Speech(audio_fixture(4), 24000, "TEST_ONLY")
+
+    client.app.state.providers.standard_tts = Standard()
+    payload = {"text": text, "language_code": "te-IN"}
+    clean = client.post("/v1/tts/standard", json={**payload, "tuning": {"fillers": 0}})
+    conversational = client.post("/v1/tts/standard", json={**payload, "tuning": {"fillers": 1}})
+    assert clean.status_code == conversational.status_code == 200
+    assert scripts == [text, "అం, " + text]
+    assert clean.headers["x-filler-count"] == "0"
+    assert conversational.headers["x-filler-count"] == "1"
+    assert int(conversational.headers["x-audio-wpm"]) > int(clean.headers["x-audio-wpm"])

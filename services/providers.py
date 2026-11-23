@@ -2,6 +2,7 @@
 import asyncio
 import io
 from dataclasses import dataclass
+from math import ceil
 from pathlib import Path
 from typing import Protocol
 
@@ -11,7 +12,7 @@ from fastapi import HTTPException
 
 from services.language import LANGUAGES
 from services.speech_input import RecognitionIssue
-from services.whisper_decoder import FullContextDecoder
+from services.whisper_decoder import encoder_frame_limit, load_whisper
 
 
 @dataclass
@@ -43,7 +44,7 @@ class TTS(Protocol):
 
 
 class UnavailableSTT:
-    async def transcribe(self, audio, language, *, spelling_hints=None):
+    async def transcribe(self, audio, language, *, spelling_hints=None, quick=False):
         raise HTTPException(503, "STT unavailable: configure a pinned faster-whisper snapshot")
 
 
@@ -53,33 +54,42 @@ class WhisperSTT:
         self.model = None
         self.lock = asyncio.Lock()
 
-    async def transcribe(self, audio, language, *, spelling_hints=None):
+    async def transcribe(self, audio, language, *, spelling_hints=None, quick=False):
         async with self.lock:
-            return await asyncio.to_thread(self._transcribe, audio, language, spelling_hints)
+            return await asyncio.to_thread(self._transcribe, audio, language, spelling_hints, quick)
 
-    def _transcribe(self, audio, language, spelling_hints=None):
+    def _transcribe(self, audio, language, spelling_hints=None, quick=False):
         try:
             if self.model is None:
-                from faster_whisper import WhisperModel
                 path = Path(self.settings.whisper_model_path)
                 if not self.settings.whisper_model_path or not path.is_dir():
                     raise HTTPException(503, "ASR requires an existing pinned local checkpoint directory")
-                self.model = WhisperModel(str(path), device=self.settings.whisper_device,
-                                          compute_type=self.settings.whisper_compute_type, local_files_only=True)
-                self.model.model = FullContextDecoder(self.model.model, self.model.max_length)
+                self.model = load_whisper(
+                    path, self.settings.whisper_device, self.settings.whisper_compute_type,
+                    cpu_threads=getattr(self.settings, "whisper_cpu_threads", 0),
+                )
             if not self.model.model.is_multilingual:
                 raise HTTPException(503, "ASR requires a multilingual checkpoint; English-only checkpoints are not supported")
             # Keep the chosen source language: auto-detection can mistake an English
             # greeting for the language of the whole recording. Never ask for translation
             # or pass recognition through an LLM, transliterator or spelling replacement.
-            segments, info = self.model.transcribe(
-                io.BytesIO(audio), language=language[:2] if language else None,
-                task="transcribe", multilingual=False, vad_filter=True, beam_size=5,
-                temperature=0.0, condition_on_previous_text=False,
-                chunk_length=15,
-                hotwords=spelling_hints.strip() if spelling_hints else None,
-            )
-            text = " ".join(s.text.strip() for s in segments).strip()
+            duration = sf.info(io.BytesIO(audio)).duration if quick and language else 0
+            short_turn = 0 < duration <= 8
+            # Keep the full recording plus trailing context, trimming only the
+            # remaining silence from Whisper's 30-second encoder input.
+            frame_limit = encoder_frame_limit.set(2 * ceil((duration + 2.5) * 50) if short_turn else None)
+            options = {"max_new_tokens": 96, "no_repeat_ngram_size": 5} if short_turn else {}
+            try:
+                segments, info = self.model.transcribe(
+                    io.BytesIO(audio), language=language[:2] if language else None,
+                    task="transcribe", multilingual=False, vad_filter=True,
+                    beam_size=1 if short_turn else 5, temperature=0.0,
+                    condition_on_previous_text=False, chunk_length=15,
+                    hotwords=spelling_hints.strip() if spelling_hints else None, **options,
+                )
+                text = " ".join(s.text.strip() for s in segments).strip()
+            finally:
+                encoder_frame_limit.reset(frame_limit)
             locale = next((key for key, value in LANGUAGES.items() if value["code"] == info.language), None)
             if not locale:
                 raise HTTPException(422, "Detected language unsupported; choose a supported language manually")

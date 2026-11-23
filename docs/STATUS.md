@@ -1,5 +1,14 @@
 # Delivery status — 19 November 2026
 
+## 23 November 2026 — Current Mac CPU voice work
+
+The Apple-silicon local studio is operational with CPU recognition, CPU-only Ollama requests, Piper speech, and optional Hima Telugu/English preview voices. Contextual delivery, subtle emotion controls, sentence-transition smoothing, tuning sliders, optional fillers, and pronunciation corrections are implemented. The default sound uses the original voice pace with minimal bass processing.
+
+Publication checks on 23 November 2026 passed 147 Python tests with one optional research-module skip, all 32 frontend tests, the production build, Prettier checks, Python lint, the frozen lockfile check, and the frontend dependency audit. The audit reported zero vulnerabilities at this check. A new empty-database migration was also checked separately before publication.
+
+Read [CPU voice studio](CPU_VOICE_STUDIO.md) for reproducible setup, exact model revision, API fields, measurements, and unresolved quality issues. Earlier Windows-only observations and proposed emotion phases below are historical context. The current implementation uses bounded DSP delivery controls and local text classification. Trained human-like emotional performance and native pronunciation acceptance remain outstanding.
+
+
 **Voice-choice update, 20 November:** Playground now offers both Venkatesh male and Padmavathi female Telugu stock voices. The existing male default stays brisk; the female option adds a gentler pace, softer level and warmer/smoother tone with the same concise pause handling. Each selection uses a separate checkpoint and is reflected in output metadata/download labels. Both were exercised through the real studio API. See [selection, setup and measurements](STANDARD_TELUGU_VOICE.md).
 
 **Local voice update, 20 November:** the standard Telugu greeting now measures about two seconds, with independent brisk pace and warmer/clearer tone controls. A public pretrained Telugu reference model runs on the laptop GPU, and real saved-reference generation plus encrypted-media playback were exercised through the studio. Its word-accuracy proxy still failed and voice likeness is unvalidated, so the recorded-voice option is explicitly experimental. This is separate from the scratch model below. See [measurements, decisions and setup](VOICE_DELIVERY_AND_LOCAL_CLONE.md).

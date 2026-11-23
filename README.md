@@ -6,6 +6,10 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 
 **Status: development pilot.** Application implementation and model quality are tracked separately. Real cloned speech requires an authorized recording, reviewed model access, a running TTS worker, ASR, and an LLM. No language or voice is commercially approved yet.
 
+## Local CPU voice studio
+
+The Mac studio supports CPU-only recognition and reasoning, stock Telugu Piper voices, contextual delivery, optional bilingual Telugu/English preview voices, and Playground tuning sliders. See [CPU setup, voice selection, API options, measurements, and limitations](docs/CPU_VOICE_STUDIO.md). Bilingual pronunciation and human naturalness remain under evaluation.
+
 ## Build navigation
 
 - [Original requirements](docs/REQUIREMENTS.md)
@@ -28,7 +32,7 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 
 ## Open the prepared project
 
-The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). The local workspace opens automatically; no browser credential or connection step is required. Full fresh-machine setup is in the runbook. Standard Telugu delivery now defaults to a brisk, warmer tone; the greeting is about two seconds. A pretrained Telugu reference-voice worker also runs locally, with experimental labeling because generated-word accuracy and speaker likeness have not passed review. Local ASR/LLM remain development candidates.
+The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). The local workspace opens automatically; no browser credential or connection step is required. Full fresh-machine setup is in the runbook. Standard Telugu delivery now defaults to a brisk, warmer tone; the greeting is about two seconds. The CPU launcher can run Piper speech and optional bilingual previews. The separately configured reference-voice worker remains experimental because generated-word accuracy and speaker likeness have not passed review. Local ASR/LLM remain development candidates.
 
 
 The React studio and Python API are implemented in incremental phase commits. See the phase ledger for the exact evidence and remaining gates; do not treat a commit as a model-quality approval.

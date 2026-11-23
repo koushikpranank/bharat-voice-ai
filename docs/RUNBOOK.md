@@ -1,5 +1,9 @@
 # Setup and operation
 
+## Mac CPU studio
+
+For the current CPU launcher, optional bilingual previews, tuning controls, and measured quality limitations, follow [CPU voice studio](CPU_VOICE_STUDIO.md). Existing Windows setup and GPU worker sections below remain available for those environments.
+
 ## What runs today
 The local React studio and FastAPI API run independently of cloned TTS. The workspace has Python 3.11, CPU faster-whisper large-v3-turbo, and an Ollama Qwen3 1.7B development candidate. Telugu is the user's first validation language. Model installation is not language-quality approval. `evaluations/local-smoke.json` records the earlier base-model cold-start observation, not an accuracy score for the upgraded recognizer.
 

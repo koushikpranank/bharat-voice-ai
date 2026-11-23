@@ -4,6 +4,8 @@ from pydantic import BaseModel, Field
 
 from services.language import Locale, Style
 from services.sentiment import Mood
+from services.standard_voice.pronunciation import Pronunciation
+from services.standard_voice.tuning import SpeechTuning
 
 
 class VoiceCreate(BaseModel):
@@ -38,7 +40,9 @@ class StandardSpeechRequest(BaseModel):
     language_code: Locale
     delivery: Literal["calm", "natural"] = "calm"
     mood: Mood = "off"
-    voice: Literal["venkatesh", "padmavathi"] | None = None
+    voice: Literal["venkatesh", "padmavathi", "bhavana", "srinivas"] | None = None
+    tuning: SpeechTuning | None = None
+    pronunciations: list[Pronunciation] = Field(default_factory=list, max_length=24)
     pace: float | None = Field(default=None, ge=.8, le=1.5, allow_inf_nan=False)
     tone: Literal["deep_clear", "original"] = "deep_clear"
 
@@ -61,6 +65,7 @@ class SessionCreate(BaseModel):
 
 
 class TextTurn(BaseModel):
+    spoken_reply: bool = False
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale
     mood: Mood = "off"

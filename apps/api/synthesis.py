@@ -7,6 +7,7 @@ import soundfile as sf
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import select
+from starlette.concurrency import run_in_threadpool
 
 from apps.api.contracts import StandardSpeechRequest, SynthesisRequest, TrialReview
 from apps.api.db import Media, Recording, Trial
@@ -14,7 +15,8 @@ from apps.api.enrollment import audit, check_consent, get_voice, profile
 from apps.api.security import authenticate, require_role
 from packages.telemetry import timed
 from services.prosody import plan
-from services.sentiment import choose_mood
+from services.sentiment import EMOTION_POLARITY, READING_MOODS, choose_mood, split_sentences
+from services.standard_voice.tuning import add_fillers, count_words, tune_audio
 
 router = APIRouter(prefix="/v1")
 
@@ -96,22 +98,54 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
     provider = getattr(request.app.state.providers, "standard_tts", None)
     if provider is None:
         raise HTTPException(503, "Standard Telugu voice is not installed")
-    # No voice ID, speaker recording, permission record or cloning worker is used.
-    # Return transient audio directly instead of attaching it to someone's voice.
-    mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
-                              body.text, body.language_code, body.mood)
-    delivery = body.delivery if body.mood == "off" else mood["selected_mood"]
+    classifier = getattr(request.app.state.providers, "sentiment", None)
+    tuning = body.tuning
+    sentences = split_sentences(body.text) if body.mood == "auto" or tuning else []
+    spoken, filler_count = add_fillers(sentences, tuning.fillers) if tuning else (sentences, 0)
+    script = " ".join(spoken) if filler_count else body.text
+    emotions = None
+    if body.mood == "auto" and len(sentences) > 1 and hasattr(classifier, "interpret_sentences") and hasattr(provider, "synthesize_passage"):
+        emotions = await classifier.interpret_sentences(sentences, body.language_code)
     selected_voice = body.voice or getattr(provider,"default_voice",None)
     selected = next((option for option in getattr(provider,"options",[]) if option["id"] == selected_voice),None)
     pace = body.pace if body.pace is not None else (selected["default_pace"] if selected else 1.4)
-    options = {"voice":body.voice} if body.voice else {}
-    speech = await provider.synthesize(body.text, body.language_code, delivery=delivery, pace=pace, tone=body.tone, **options)
+    options = {"pace": pace, "tone": body.tone}
+    if body.pronunciations:
+        options["pronunciations"] = body.pronunciations
+    if body.voice:
+        options["voice"] = body.voice
+    if tuning and tuning.pause_ms is not None:
+        options["pause_ms"] = tuning.pause_ms
+    deliveries = []
+    if emotions:
+        deliveries = [READING_MOODS.get(emotion, "calm") for emotion in emotions]
+        emotion = emotions[0] if len(set(emotions)) == 1 else "mixed"
+        mood = {"emotion": emotion, "sentiment": EMOTION_POLARITY.get(emotion, "uncertain"),
+                "status": "uncertain" if emotion == "uncertain" else "classified"}
+        if len(set(deliveries)) > 1:
+            delivery = "varied"
+            speech = await provider.synthesize_passage(spoken, deliveries, body.language_code, **options)
+        else:
+            delivery = deliveries[0]
+            speech = await provider.synthesize(script, body.language_code, delivery=delivery, **options)
+    else:
+        mood = await choose_mood(classifier, body.text, body.language_code, body.mood, context="reading")
+        delivery = body.delivery if body.mood == "off" else mood["selected_mood"]
+        speech = await provider.synthesize(script, body.language_code, delivery=delivery, **options)
+    words = count_words(script)
+    if tuning:
+        speech = await run_in_threadpool(tune_audio, speech, tuning, words)
+    duration = sf.info(io.BytesIO(speech.audio)).duration
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
         "X-Delivery-Profile": delivery, "X-Text-Sentiment": mood["sentiment"],
+        "X-Text-Emotion": mood.get("emotion", ""),
+        "X-Sentence-Delivery": ", ".join(deliveries),
         "X-Speech-Pace": str(pace), "X-Speech-Tone": body.tone,
         "X-Standard-Voice": selected_voice or "standard",
-        "X-Audio-Duration-Seconds": f"{sf.info(io.BytesIO(speech.audio)).duration:.3f}",
+        "X-Audio-Duration-Seconds": f"{duration:.3f}",
+        "X-Audio-WPM": str(round(words * 60 / duration)) if duration else "",
+        "X-Filler-Count": str(filler_count),
         "X-Sentiment-Status": mood["status"], "X-Mood-Method": "pace_volume_pause_controls",
         "Content-Disposition": 'inline; filename="standard-telugu.wav"',
     })

@@ -1,5 +1,18 @@
 # Changes after the initial pilot delivery
 
+
+## 23 November 2026 — CPU studio, contextual delivery, and bilingual previews
+
+Implemented and exercised the local studio on Apple M4 Pro. Added CPU-only Ollama request options and launcher configuration, configurable Whisper CPU threads, opt-in short-turn transcription with an isolated encoder window, concise spoken LLM prompts, and direct Piper assistant playback. Pinned PyAV 16.1.0 after a real transcription request exposed an incompatible decoder argument in PyAV 19.
+
+Added context-aware reading emotions, sentence-by-sentence classification, manual happy/excited/sad/angry styles, small voice dynamics changes, and cosine-smoothed sentence boundaries. Reduced accumulated bass gain and removed upper-frequency damping after inspection of a user-reported muffled clip. Removed the experimental script-by-script speaker switch and the later English-fragment stretching path. Piper again synthesizes full sentences with a single voice and pace.
+
+Added Playground pacing presets, speaking-rate/pause/volume/bass/clarity/filler sliders, voice-default restoration, generated WPM/filler metadata, and same-language pronunciation corrections. Original voice delivery is the default. Fillers and target-rate stretching are optional.
+
+Added the pinned Hima ONNX CPU preview with Bhavana and Srinivas as additional speaking voices, explicit local installation, source-entrypoint checksum verification, four-thread CPU inference, and consistent speaker selection across Telugu and English. Tested a supplied mixed-language paragraph and standalone English. Native-listener quality, full-paragraph pronunciation, automatic emotion correctness, and a subsecond bilingual pipeline remain open acceptance goals.
+
+Added [the CPU voice studio guide](CPU_VOICE_STUDIO.md) covering setup, dependencies, API additions, privacy boundaries, timing context, and observed limitations. Validation details for this publication are recorded in the publication entry in [current status](STATUS.md). Model downloads, credentials, recordings, generated examples, and local environments remain in ignored storage.
+
 ## 21 November 2026 — Apple-silicon migration preparation
 
 Added an offline private transfer exporter/restorer, consistent SQLite/encrypted-media snapshot, readable visible-message backup, per-file/archive checksums, Mac path rebasing with key preservation, native dependency setup and a cross-platform local launcher. The reference worker now selects CUDA/MPS/CPU explicitly, preserving float16 CUDA inference and using float32 on MPS/CPU. Shared inference requirements are separated from platform-specific Torch wheels. Corpus audio paths can relocate at load time without rewriting their original manifest/fingerprint.

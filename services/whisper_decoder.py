@@ -1,4 +1,8 @@
-"""Bounded workaround for CTranslate2 4.9's half-context Whisper decode cap."""
+"""Whisper decoder context and support for shorter encoder windows."""
+
+from contextvars import ContextVar
+
+encoder_frame_limit: ContextVar[int | None] = ContextVar("encoder_frame_limit", default=None)
 
 
 class FullContextDecoder:
@@ -21,3 +25,20 @@ class FullContextDecoder:
             raise ValueError("Whisper prompt exceeds the decoder context")
         options["max_length"] = max(context, 2 * remaining)
         return self.engine.generate(features, prompts, **options)
+
+
+def load_whisper(path, device, compute_type, *, cpu_threads=0):
+    from faster_whisper import WhisperModel
+
+    class WindowedWhisper(WhisperModel):
+        def encode(self, features):
+            frames = encoder_frame_limit.get()
+            if frames is not None:
+                features = features[..., :frames].copy()
+            return super().encode(features)
+
+    model = WindowedWhisper(
+        str(path), device=device, compute_type=compute_type, cpu_threads=cpu_threads, local_files_only=True,
+    )
+    model.model = FullContextDecoder(model.model, model.max_length)
+    return model

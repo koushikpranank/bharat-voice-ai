@@ -908,3 +908,35 @@ footer {
   height: 18px;
   accent-color: var(--accent);
 }
+
+.audio-tuning > label {
+  max-width: none;
+}
+.tuning-sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 4px 22px;
+}
+.tuning-sliders label {
+  margin: 8px 0;
+}
+.slider-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.slider-header span {
+  color: #4e6a56;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tuning-sliders input[type="range"] {
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: #28754f;
+  cursor: pointer;
+}
