@@ -77,7 +77,7 @@ class Settings(BaseSettings):
                 raise RuntimeError("API credential entries require tenant_id, actor_id and role")
             if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}", principal["tenant_id"]):
                 raise RuntimeError("Tenant identifiers must be safe storage namespace identifiers")
-            if principal["role"] not in {"admin", "enroller", "reviewer", "operator"}:
+            if principal["role"] not in {"admin", "enroller", "reviewer", "operator", "tts"}:
                 raise RuntimeError("Invalid credential role")
         if self.environment == "production":
             if any(len(token) < 32 for token in self.api_keys):

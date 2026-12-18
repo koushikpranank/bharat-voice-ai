@@ -1,4 +1,5 @@
 import asyncio
+import time
 import uuid
 from contextlib import asynccontextmanager
 
@@ -58,10 +59,14 @@ def create_app(settings=None, providers=None):
         if request.url.path not in {"/healthz", "/livez"}:
             key = request.headers.get("authorization", request.client.host if request.client else "unknown")
             try:
-                if not app.state.limiter.allowed(key):
-                    return JSONResponse({"detail": "Request quota exceeded"}, status_code=429)
+                if not await asyncio.to_thread(app.state.limiter.allowed, key):
+                    return JSONResponse({"detail": "Request quota exceeded"}, status_code=429, headers={
+                        "Retry-After": str(60 - int(time.time()) % 60), "X-Request-ID": request.state.request_id,
+                        "Cache-Control": "no-store",
+                    })
             except Exception:
-                return JSONResponse({"detail": "Rate-limit service unavailable"}, status_code=503)
+                return JSONResponse({"detail": "Rate-limit service unavailable"}, status_code=503,
+                                    headers={"X-Request-ID": request.state.request_id, "Cache-Control": "no-store"})
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["Cache-Control"] = "no-store"
@@ -80,6 +85,7 @@ def create_app(settings=None, providers=None):
         try:
             with app.state.db() as db:
                 db.execute(text("SELECT 1 FROM voice_profiles LIMIT 1"))
+                db.execute(text("SELECT 1 FROM speech_platform_records LIMIT 1"))
             return {"status": "ready", "model_readiness": "see_authenticated_capabilities"}
         except Exception:
             return JSONResponse({"status": "not_ready", "detail": "Database/migrations unavailable"}, 503)

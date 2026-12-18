@@ -1,0 +1,32 @@
+services:
+  api:
+    ports:
+      - "127.0.0.1:${VOICE_API_PORT:-8200}:8000"
+    environment:
+      BILINGUAL_VOICE_MODEL_PATH: /voice-model
+      REALTIME_TTS_URL: http://voice-worker:8002
+      REALTIME_TTS_KEY: ${REALTIME_TTS_KEY:?Set a separate internal worker key}
+      REALTIME_TTS_URLS: '[]'
+      PREPARE_PROFILE_SAMPLES: "false"
+      STT_BACKEND: unavailable
+    volumes:
+      - "./data/models/hima-bilingual:/voice-model:ro"
+    depends_on:
+      voice-worker:
+        condition: service_healthy
+  voice-worker:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.realtime-tts
+    environment:
+      BILINGUAL_VOICE_MODEL_PATH: /voice-model
+      REALTIME_TTS_KEY: ${REALTIME_TTS_KEY:?Set a separate internal worker key}
+    volumes:
+      - "./data/models/hima-bilingual:/voice-model:ro"
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/healthz', timeout=2)"]
+      interval: 10s
+      start_period: 60s
+      timeout: 3s
+      retries: 8
+    restart: unless-stopped

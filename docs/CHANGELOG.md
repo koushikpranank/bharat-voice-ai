@@ -1,5 +1,9 @@
 # Changes after the initial pilot delivery
 
+## 19 December 2026 — Partner voice API
+
+Added tenant-scoped voice delivery keys, profile version pins and streamed completion metadata that reflects delivered audio. Added a Python client and a Compose example for a gateway backed by a private CPU worker. The README now starts with the partner integration and links to deployment and measured load limits. See the [voice API guide](VOICE_API.md).
+
 ## 18 December 2026 — Saved call demos on the dashboard
 
 Pinned both full bilingual call recordings to their profiles in the local workspace. Bhavana v3 opens at 1.05× with pitch preserved. Promotion Reference v2 retains the original 1.00× recording. Added G.711 μ-law phone previews and enabled pace changes during Sweet and clear streaming. The previous Bhavana sample and Natural Flow promotional preset remain available.

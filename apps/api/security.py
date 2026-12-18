@@ -2,8 +2,12 @@ import hashlib
 import hmac
 import time
 from dataclasses import dataclass
+from threading import Lock
 
-from fastapi import Header, HTTPException, Request
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+bearer = HTTPBearer(auto_error=False)
 
 
 @dataclass(frozen=True)
@@ -17,14 +21,19 @@ def digest(value: str):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def authenticate(request: Request, authorization: str = Header(default="")):
-    scheme, _, token = authorization.partition(" ")
-    if scheme.lower() != "bearer" or not token:
-        raise HTTPException(401, "Bearer credential required")
+def authenticate_voice(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    if not credentials or not credentials.credentials:
+        raise HTTPException(401, "Bearer credential required", headers={"WWW-Authenticate": "Bearer"})
     for key, info in request.app.state.settings.api_keys.items():
-        if hmac.compare_digest(key, token):
+        if hmac.compare_digest(key.encode(), credentials.credentials.encode()):
             return Principal(**info)
-    raise HTTPException(401, "Invalid credential")
+    raise HTTPException(401, "Invalid credential", headers={"WWW-Authenticate": "Bearer"})
+
+
+def authenticate(principal: Principal = Depends(authenticate_voice)):
+    if principal.role == "tts":
+        raise HTTPException(403, "This credential is scoped to voice delivery")
+    return principal
 
 
 def require_role(principal, *roles):
@@ -36,6 +45,7 @@ class RateLimiter:
     def __init__(self, limit, redis_url=None):
         self.limit = limit
         self.buckets = {}
+        self.lock = Lock()
         self.redis = None
         if redis_url:
             import redis
@@ -53,7 +63,8 @@ class RateLimiter:
                 return count <= self.limit
             except Exception:
                 raise HTTPException(503, "Rate-limit service unavailable") from None
-        self.buckets = {k: v for k, v in self.buckets.items() if v[0] == bucket}
-        _, count = self.buckets.get(key, (bucket, 0))
-        self.buckets[key] = (bucket, count + 1)
-        return count < self.limit
+        with self.lock:
+            self.buckets = {k: v for k, v in self.buckets.items() if v[0] == bucket}
+            _, count = self.buckets.get(key, (bucket, 0))
+            self.buckets[key] = (bucket, count + 1)
+            return count < self.limit

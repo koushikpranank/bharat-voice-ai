@@ -12,7 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from apps.api.contracts import StandardSpeechRequest, SynthesisRequest, TrialReview
 from apps.api.db import Media, Recording, Trial
 from apps.api.enrollment import audit, check_consent, get_voice, profile
-from apps.api.security import authenticate, require_role
+from apps.api.security import authenticate, authenticate_voice, require_role
 from packages.telemetry import timed
 from services.prosody import plan
 from services.sentiment import EMOTION_POLARITY, READING_MOODS, choose_mood, split_sentences
@@ -93,13 +93,14 @@ async def synthesize(body: SynthesisRequest, request: Request, p=Depends(authent
 
 
 @router.post("/tts/standard")
-async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depends(authenticate)):
-    require_role(p, "admin", "operator")
+async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depends(authenticate_voice)):
     if body.profile_id:
+        require_role(p, "admin", "operator", "tts")
         from services.speech_platform.synthesis import synthesize_profile
         return await synthesize_profile(body, request, p)
-    if body.overrides or body.stream or body.phone_preview:
-        raise HTTPException(422, "Categorized overrides and streaming require profile_id")
+    require_role(p, "admin", "operator")
+    if body.overrides or body.stream or body.phone_preview or body.profile_version is not None:
+        raise HTTPException(422, "Profile version, overrides and streaming require profile_id")
     seed = body.seed
     if body.preset_id:
         from services.standard_voice.saved_presets import current_speaker_hash, load_preset

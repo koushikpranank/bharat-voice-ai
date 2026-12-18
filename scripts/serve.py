@@ -26,5 +26,5 @@ if settings.storage_backend == "s3":
                 raise
             time.sleep(2)
 subprocess.run(["python", "-m", "alembic", "upgrade", "head"], check=True)
-subprocess.run(["python", "-m", "uvicorn", "apps.api.main:app", "--host", "0.0.0.0", "--port", "8000",
-                "--no-access-log", "--ws-max-size", "20971520"], check=True)
+os.execvp("python", ["python", "-m", "uvicorn", "apps.api.main:app", "--host", "0.0.0.0",
+                     "--port", os.getenv("PORT", "8000"), "--no-access-log", "--ws-max-size", "20971520"])

@@ -89,6 +89,31 @@ def test_strict_profile_catalog_and_approved_sample_are_lossless(platform):
     assert client.get(approved["sample_audio_url"], headers={"Authorization": "Bearer other"}).status_code == 404
 
 
+def test_partner_key_only_delivers_its_own_versioned_voices(platform):
+    client, provider = platform
+    settings = client.app.state.settings
+    settings.api_keys["partner"] = {"tenant_id": "a", "actor_id": "partner-backend", "role": "tts"}
+    settings.validate_runtime()
+    headers = {"Authorization": "Bearer partner"}
+    created = custom(client, prosody={"volume": 1})
+    path = f"/v1/profiles/{created['id']}"
+    assert client.put(path, json={"expected_version": 1, "prosody": {"volume": -1}}).status_code == 200
+    assert client.get("/v1/profiles", headers=headers).status_code == 200
+    assert client.get(path + "?version=1", headers=headers).json()["prosody"]["volume"] == 1
+    assert client.get(path, headers={"Authorization": "Bearer other"}).status_code == 404
+    assert client.get("/v1/profiles/approved-female/sample", headers=headers).content == audio_fixture(.5)
+    assert client.get("/v1/learning/suggestions", headers=headers).status_code == 403
+    assert client.get("/metrics", headers=headers).status_code == 403
+    assert client.put(path, headers=headers, json={"expected_version": 2, "prosody": {"volume": 3}}).status_code == 403
+    url = "/v1/tts/standard"
+    assert client.post(url, headers=headers, json={"text": "Hello"}).status_code == 403
+    payload = {"profile_id": created["id"], "profile_version": 1, "text": "నమస్కారం, Hello."}
+    result = client.post(url, headers=headers, json=payload)
+    assert result.status_code == 200 and result.headers["x-profile-version"] == "1"
+    assert client.post(url, headers=headers, json={**payload, "profile_version": 99}).status_code == 404
+    assert len(provider.calls) == 1
+
+
 def test_custom_crud_partial_controls_versions_defaults_and_tenant_isolation(platform):
     client, _ = platform
     created = custom(client, prosody={"pace": 1.1}, style={"warmth": 1},

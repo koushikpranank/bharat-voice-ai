@@ -7,7 +7,7 @@ from fastapi.responses import Response
 from sqlalchemy import select
 
 from apps.api.db import SpeechRecord, tenant_write_lock
-from apps.api.security import authenticate, require_role
+from apps.api.security import authenticate, authenticate_voice, require_role
 from services.speech_platform.schema import ProfileCreate, ProfileUpdate, VoiceProfile
 from services.speech_platform.store import (
     create_profile,
@@ -32,7 +32,7 @@ def context(request):
 
 
 @router.get("", response_model=list[VoiceProfile])
-def catalog(request: Request, p=Depends(authenticate)):
+def catalog(request: Request, p=Depends(authenticate_voice)):
     settings, provider = context(request)
     with request.app.state.db() as db:
         return profiles(db, settings, provider, p.tenant_id)
@@ -52,7 +52,7 @@ def create(body: ProfileCreate, request: Request, p=Depends(authenticate)):
 
 
 @router.get("/{profile_id}", response_model=VoiceProfile)
-def detail(profile_id: str, request: Request, version: int | None = None, p=Depends(authenticate)):
+def detail(profile_id: str, request: Request, version: int | None = None, p=Depends(authenticate_voice)):
     with request.app.state.db() as db:
         return get_profile(db, *context(request), p.tenant_id, profile_id, version)
 
@@ -102,7 +102,7 @@ def make_default(profile_id: str, request: Request, p=Depends(authenticate)):
 
 
 @router.get("/{profile_id}/sample")
-def sample(profile_id: str, request: Request, version: int | None = None, p=Depends(authenticate)):
+def sample(profile_id: str, request: Request, version: int | None = None, p=Depends(authenticate_voice)):
     settings, provider = context(request)
     with request.app.state.db() as db:
         profile = get_profile(db, settings, provider, p.tenant_id, profile_id, version)

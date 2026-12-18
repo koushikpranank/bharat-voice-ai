@@ -61,9 +61,9 @@ class SynthesisRuntime:
         self.active += 1
 
 
-def effective_profile(app, tenant, identity, overrides=None):
+def effective_profile(app, tenant, identity, overrides=None, version=None):
     with app.state.db() as db:
-        profile = get_profile(db, app.state.settings, app.state.providers.standard_tts, tenant, identity)
+        profile = get_profile(db, app.state.settings, app.state.providers.standard_tts, tenant, identity, version)
     if not profile.available:
         raise HTTPException(409, "The profile's pinned model or speaker is unavailable")
     if overrides:
@@ -165,7 +165,8 @@ def response_headers(profile, duration):
 
 
 async def synthesize_profile(body, request, principal):
-    profile = await run_in_threadpool(effective_profile, request.app, principal.tenant_id, body.profile_id, body.overrides)
+    profile = await run_in_threadpool(effective_profile, request.app, principal.tenant_id, body.profile_id,
+                                      body.overrides, body.profile_version)
     if body.language_code != profile.locale or body.mood != "off":
         raise HTTPException(422, "Use the profile's locale with emotions off")
     incompatible = body.model_fields_set & {"voice", "preset_id", "tuning", "pace", "tone", "pronunciations",
@@ -193,6 +194,8 @@ async def synthesize_profile(body, request, principal):
 
         async def events():
             started = time.perf_counter()
+            duration_total = 0.0
+            terminal = False
             call = {"tenant_id": principal.tenant_id, "call_id": uuid4().hex, "turn_id": 1,
                     "voice": profile.source_voice, "text": text, "delivery": "natural",
                     "phrase_mode": "reading" if profile.use_case in {"promotional", "narration"} else "conversation"}
@@ -217,7 +220,7 @@ async def synthesize_profile(body, request, principal):
                         yield json.dumps({"type": "audio", "sequence": sequence, "audio_base64": base64.b64encode(audio).decode(),
                                           "cached": True, "sample_rate": profile.audio.sample_rate,
                                           "output_format": profile.audio.output_format, "profile_id": profile.id}) + "\n"
-                    yield '{"type":"done"}\n'
+                    yield json.dumps({"type": "done", "audio_seconds": float(cached[1]["X-Audio-Duration-Seconds"])}) + "\n"
                     return
                 async for event in stream_events(request.app.state.settings, call):
                     if event["type"] == "start":
@@ -226,21 +229,32 @@ async def synthesize_profile(body, request, principal):
                     if event["type"] == "audio":
                         raw = base64.b64decode(event.pop("audio_base64"), validate=True)
                         audio, duration = await run_in_threadpool(output_audio, raw, profile, body.phone_preview)
+                        duration_total += duration
                         event.update(audio_base64=base64.b64encode(audio).decode(), duration_seconds=duration,
                                      sample_rate=profile.audio.sample_rate, output_format=profile.audio.output_format,
                                      profile_id=profile.id, elapsed_ms=round((time.perf_counter() - started) * 1000, 2))
+                    if event["type"] == "done":
+                        event["audio_seconds"] = round(duration_total, 6)
+                    terminal = event["type"] in {"done", "error"}
                     yield json.dumps(event, ensure_ascii=False) + "\n"
+                    if terminal:
+                        return
+                yield '{"type":"error","code":"incomplete_stream"}\n'
             except HTTPException as error:
                 yield json.dumps({"type": "error", "code": "busy" if error.status_code == 429 else "worker_unavailable"}) + "\n"
             finally:
                 if not cached:
                     runtime.active -= 1
-                    try:
-                        await asyncio.shield(interrupt(request.app.state.settings, {k: call[k] for k in ("tenant_id", "call_id", "turn_id")}))
-                    except (HTTPException, asyncio.CancelledError):
-                        pass
+                    if not terminal:
+                        try:
+                            await asyncio.shield(interrupt(request.app.state.settings, {k: call[k] for k in ("tenant_id", "call_id", "turn_id")}))
+                        except (HTTPException, asyncio.CancelledError):
+                            pass
 
-        return StreamingResponse(events(), media_type="application/x-ndjson", headers={"X-Accel-Buffering": "no"})
+        return StreamingResponse(events(), media_type="application/x-ndjson", headers={
+            "X-Accel-Buffering": "no", "X-Profile-ID": profile.id, "X-Profile-Version": str(profile.version),
+            "X-Audio-Sample-Rate": str(profile.audio.sample_rate),
+        })
     runtime.acquire()
     started = time.perf_counter()
     try:

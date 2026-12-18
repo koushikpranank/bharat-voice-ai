@@ -40,6 +40,7 @@ class StandardSpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
     language_code: Locale = "te-IN"
     profile_id: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")
+    profile_version: int | None = Field(default=None, ge=1)
     overrides: ProfileOverrides | None = None
     phone_preview: bool = False
     stream: bool = False
