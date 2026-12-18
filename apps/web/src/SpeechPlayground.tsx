@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Volume2 } from "lucide-react";
 import {
   Api,
@@ -30,6 +30,107 @@ const pacingPresets = {
       gain_db: 0,
       bass_db: 0,
       clarity_db: 0,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
+      fillers: 0,
+    },
+  },
+  bright: {
+    label: "Bright, warm & playful · Bhavana",
+    values: {
+      target_wpm: originalRate,
+      pause_ms: originalPause,
+      gain_db: 1,
+      bass_db: -1,
+      clarity_db: 2,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
+      fillers: 0,
+    },
+  },
+  promotional: {
+    label: "Promotional videos · bright & full",
+    values: {
+      target_wpm: 115,
+      pause_ms: originalPause,
+      gain_db: 2,
+      bass_db: 0,
+      clarity_db: 3,
+      body_db: 2,
+      air_db: 2,
+      compression: 45,
+      fillers: 0,
+    },
+  },
+  reference_promotion: {
+    label: "Promotional videos · reference match",
+    values: {
+      target_wpm: 102,
+      pause_ms: originalPause,
+      gain_db: 0,
+      bass_db: -1,
+      clarity_db: 0,
+      body_db: 0,
+      air_db: 6,
+      compression: 0,
+      fillers: 0,
+    },
+  },
+  reference_sweet: {
+    label: "Promotional videos · smooth & sweet",
+    values: {
+      target_wpm: 108,
+      pause_ms: originalPause,
+      gain_db: 1,
+      bass_db: -1,
+      clarity_db: 3,
+      body_db: -3,
+      air_db: 2,
+      compression: 20,
+      fillers: 0,
+    },
+  },
+  reference_active: {
+    label: "Promotional videos · bright, active & sweet",
+    values: {
+      target_wpm: 114,
+      pause_ms: originalPause,
+      gain_db: 0,
+      bass_db: -1,
+      clarity_db: 3,
+      body_db: -2,
+      air_db: 3,
+      compression: 25,
+      fillers: 0,
+    },
+  },
+  reference_neutral: {
+    label: "Promotional videos · clean neutral · emotions off",
+    values: {
+      target_wpm: originalRate,
+      pause_ms: originalPause,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 0,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
+      fillers: 0,
+    },
+  },
+  reference_neutral_clear: {
+    label: "Promotional videos · neutral clarity · emotions off",
+    values: {
+      target_wpm: originalRate,
+      pause_ms: originalPause,
+      gain_db: 0,
+      bass_db: 0,
+      clarity_db: 1,
+      body_db: -1,
+      air_db: 1,
+      compression: 0,
       fillers: 0,
     },
   },
@@ -41,6 +142,9 @@ const pacingPresets = {
       gain_db: 0,
       bass_db: 0,
       clarity_db: 1,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
       fillers: 1,
     },
   },
@@ -52,6 +156,9 @@ const pacingPresets = {
       gain_db: 0,
       bass_db: 0,
       clarity_db: 2,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
       fillers: 0,
     },
   },
@@ -63,6 +170,9 @@ const pacingPresets = {
       gain_db: 0,
       bass_db: 1,
       clarity_db: 1,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
       fillers: 0,
     },
   },
@@ -74,6 +184,9 @@ const pacingPresets = {
       gain_db: 0,
       bass_db: 0,
       clarity_db: 2,
+      body_db: 0,
+      air_db: 0,
+      compression: 0,
       fillers: 1,
     },
   },
@@ -85,7 +198,7 @@ const tuningSliders = [
     label: "Speaking rate",
     min: originalRate,
     max: 195,
-    step: 5,
+    step: 1,
     unit: "WPM",
   },
   {
@@ -99,9 +212,53 @@ const tuningSliders = [
   { key: "gain_db", label: "Volume", min: -12, max: 6, step: 1, unit: "dB" },
   { key: "bass_db", label: "Bass", min: -6, max: 6, step: 1, unit: "dB" },
   { key: "clarity_db", label: "Clarity", min: -6, max: 6, step: 1, unit: "dB" },
+  {
+    key: "body_db",
+    label: "Vocal fullness",
+    min: -6,
+    max: 6,
+    step: 1,
+    unit: "dB",
+  },
+  {
+    key: "air_db",
+    label: "Brightness / air",
+    min: -6,
+    max: 6,
+    step: 1,
+    unit: "dB",
+  },
+  {
+    key: "compression",
+    label: "Dynamic fullness",
+    min: 0,
+    max: 100,
+    step: 5,
+    unit: "%",
+  },
   { key: "fillers", label: "Fillers", min: 0, max: 2, step: 1, unit: "" },
 ] as const;
 const fillerLabels = ["Off", "Subtle", "Occasional"];
+
+type SavedNeutralVoice = {
+  id: string;
+  label: string;
+  duration_seconds: number;
+  speaker_available: boolean;
+  is_default: boolean;
+  preview_url: string;
+  parameters: {
+    tuning: Partial<
+      Record<keyof typeof pacingPresets.original.values, number | null>
+    >;
+  };
+};
+
+type PronunciationPreview = {
+  word: string;
+  say_as: string;
+  phonetic_hint: string | null;
+};
 
 export function SpeechPlayground({
   api,
@@ -124,8 +281,11 @@ export function SpeechPlayground({
 }) {
   const [text, setText] = useState(samples[language] || ""),
     [pronunciationText, setPronunciationText] = useState(""),
+    [pronunciationPreview, setPronunciationPreview] = useState<
+      PronunciationPreview[]
+    >([]),
     [style, setStyle] = useState("neutral"),
-    [delivery, setDelivery] = useState("calm"),
+    [delivery, setDelivery] = useState("natural"),
     [standardVoice, setStandardVoice] = useState<string | null>(null),
     [pacingPreset, setPacingPreset] =
       useState<keyof typeof pacingPresets>("original"),
@@ -136,16 +296,74 @@ export function SpeechPlayground({
     [audioStats, setAudioStats] = useState<{
       duration: string;
       wpm: string;
+      body_db: 0;
+      air_db: 0;
+      compression: 0;
       fillers: number;
     } | null>(null),
-    [mood, setMood] = useState("auto"),
+    [mood, setMood] = useState("off"),
     [moodResult, setMoodResult] = useState<MoodResult | null>(null),
     [referenceLanguage, setReferenceLanguage] = useState(language),
     [mode, setMode] = useState<"standard" | "cloned">(
       language === "te-IN" ? "standard" : "cloned",
     ),
     [audio, setAudio] = useState<Blob | null>(null),
-    [result, setResult] = useState<Generation | null>(null);
+    [result, setResult] = useState<Generation | null>(null),
+    [savedVoices, setSavedVoices] = useState<SavedNeutralVoice[]>([]),
+    [savedError, setSavedError] = useState(""),
+    [savedVoicesLoading, setSavedVoicesLoading] = useState(true),
+    [savedPresetId, setSavedPresetId] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    setSavedVoicesLoading(true);
+    setSavedError("");
+    api
+      .request<SavedNeutralVoice[]>("/v1/tts/presets")
+      .then((items) => {
+        if (!active) return;
+        setSavedVoices(items);
+        const preferred = items.find((item) => item.is_default);
+        if (language === "te-IN" && preferred) {
+          if (preferred.speaker_available) useSavedVoice(preferred);
+          else
+            setSavedError(
+              "The saved default speaker is unavailable. Restore it or choose another saved voice.",
+            );
+        }
+      })
+      .catch(() => {
+        if (active) setSavedError("Saved voice previews could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setSavedVoicesLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [api, language]);
+  function useSavedVoice(item: SavedNeutralVoice) {
+    setSavedError("");
+    const clear = Boolean(item.parameters.tuning.clarity_db);
+    const preset = clear ? "reference_neutral_clear" : "reference_neutral";
+    const settings = { ...pacingPresets[preset].values };
+    for (const key of Object.keys(settings) as (keyof typeof settings)[]) {
+      const value = item.parameters.tuning[key];
+      if (value != null) settings[key] = value;
+    }
+    setMode("standard");
+    setStandardVoice("promotion_reference");
+    setMood("off");
+    setDelivery("natural");
+    setPace(1);
+    setTone("original");
+    setPacingPreset(preset);
+    setTuning(settings);
+    setSavedPresetId(item.id);
+    setAudio(null);
+    setResult(null);
+    setMoodResult(null);
+    setAudioStats(null);
+  }
   const cloneReason = voiceActions({
     voice,
     role,
@@ -169,17 +387,44 @@ export function SpeechPlayground({
     standardVoices.find((item) => item.id === generatedVoice)?.label ||
     selectedLabel;
   const reason = standard
-    ? language !== "te-IN"
-      ? "The standard voice supports Telugu. Choose Telugu above."
-      : !["admin", "operator"].includes(role)
-        ? "Your workspace role cannot generate speech."
-        : !(selectedVoice?.configured ?? capabilities?.standard_tts?.configured)
-          ? "Install this local voice from Settings. Other installed voices are still available."
-          : null
+    ? savedVoicesLoading
+      ? "Loading saved voice settings…"
+      : savedError
+        ? savedError
+        : language !== "te-IN"
+          ? "The standard voice supports Telugu. Choose Telugu above."
+          : !["admin", "operator"].includes(role)
+            ? "Your workspace role cannot generate speech."
+            : !(
+                  selectedVoice?.configured ??
+                  capabilities?.standard_tts?.configured
+                )
+              ? "Install this local voice from Settings. Other installed voices are still available."
+              : null
     : capabilities?.tts.languages &&
         !capabilities.tts.languages.includes(language)
       ? "The connected reference-voice model supports Telugu. Choose Telugu above."
       : cloneReason;
+  async function previewPronunciations() {
+    setPronunciationPreview([]);
+    const entries = pronunciationText
+      .split(/\r?\n/)
+      .filter((line) => line.trim())
+      .map((line) => {
+        const [word, sayAs, extra] = line.split("=").map((part) => part.trim());
+        if (!word || !sayAs || extra !== undefined)
+          throw new Error(
+            "Enter one pronunciation per line as word = spoken spelling.",
+          );
+        return { word, say_as: sayAs };
+      });
+    if (!entries.length) return [];
+    const result = await api.request<{
+      pronunciations: PronunciationPreview[];
+    }>("/v1/tts/pronunciations/preview", "POST", { pronunciations: entries });
+    setPronunciationPreview(result.pronunciations);
+    return result.pronunciations.map(({ word, say_as }) => ({ word, say_as }));
+  }
   async function generate() {
     if (reason) throw new Error(reason);
     setAudio(null);
@@ -188,19 +433,7 @@ export function SpeechPlayground({
     setAudioStats(null);
     setGeneratedVoice(null);
     if (standard) {
-      const pronunciations = pronunciationText
-        .split(/\r?\n/)
-        .filter((line) => line.trim())
-        .map((line) => {
-          const [word, sayAs, extra] = line
-            .split("=")
-            .map((part) => part.trim());
-          if (!word || !sayAs || extra !== undefined)
-            throw new Error(
-              "Enter one pronunciation per line as word = spoken spelling.",
-            );
-          return { word, say_as: sayAs };
-        });
+      const pronunciations = await previewPronunciations();
       const { target_wpm, pause_ms, ...effects } = tuning;
       const overrides = {
         ...effects,
@@ -219,6 +452,14 @@ export function SpeechPlayground({
             language_code: language,
             delivery,
             mood,
+            ...(savedPresetId ? { preset_id: savedPresetId } : {}),
+            ...([
+              "reference_active",
+              "reference_neutral",
+              "reference_neutral_clear",
+            ].includes(pacingPreset)
+              ? { reading_mode: "promotional" }
+              : {}),
             ...(hasOverrides ? { tuning: overrides } : {}),
             ...(pace !== null ? { pace } : {}),
             ...(pronunciations.length ? { pronunciations } : {}),
@@ -232,6 +473,9 @@ export function SpeechPlayground({
             setAudioStats({
               duration: headers.get("X-Audio-Duration-Seconds") || "",
               wpm: headers.get("X-Audio-WPM") || "",
+              body_db: 0,
+              air_db: 0,
+              compression: 0,
               fillers: Number(headers.get("X-Filler-Count") || 0),
             });
             setMoodResult({
@@ -276,7 +520,64 @@ export function SpeechPlayground({
         <h2>
           {standard ? "Generate Telugu speech" : "What should your voice say?"}
         </h2>
+        {savedError && <p role="status">{savedError}</p>}
+        {savedVoices.length > 0 && (
+          <section aria-label="Saved neutral voices">
+            <h3>Saved neutral voices</h3>
+            <p className="muted">
+              Same speaker and native pitch. Emotions off. Original timing and
+              smooth joins.
+            </p>
+            {savedVoices.map((item) => (
+              <div key={item.id}>
+                <p>
+                  <strong>{item.label}</strong> ·{" "}
+                  {item.duration_seconds.toFixed(1)}s
+                  {item.is_default ? " · Default" : ""}
+                  {savedPresetId === item.id ? " · Selected" : ""}
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void run(async () => {
+                      const preview = await api.blob(item.preview_url);
+                      setAudio(preview);
+                      setResult(null);
+                      setAudioStats(null);
+                      setMoodResult(null);
+                      setGeneratedVoice("promotion_reference");
+                    })
+                  }
+                >
+                  Listen to {item.label}
+                </button>{" "}
+                <button
+                  type="button"
+                  disabled={
+                    busy ||
+                    !item.speaker_available ||
+                    !["admin", "operator"].includes(role)
+                  }
+                  onClick={() => useSavedVoice(item)}
+                >
+                  Use {item.label}
+                </button>
+                {!item.speaker_available && (
+                  <p className="muted">
+                    Saved preview available; the original speaker must be
+                    restored to generate new text.
+                  </p>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
         <form
+          onChange={(event) => {
+            if ((event.target as HTMLElement).tagName !== "TEXTAREA")
+              setSavedPresetId(null);
+          }}
           onSubmit={(event) => {
             event.preventDefault();
             void run(generate);
@@ -290,7 +591,7 @@ export function SpeechPlayground({
                 setMode(event.target.value as "standard" | "cloned");
                 setAudio(null);
                 setResult(null);
-                setMood("auto");
+                setMood("off");
               }}
               disabled={busy}
             >
@@ -387,17 +688,53 @@ export function SpeechPlayground({
                 Word = spoken spelling
                 <textarea
                   value={pronunciationText}
-                  onChange={(event) => setPronunciationText(event.target.value)}
-                  placeholder="UPI = U P I"
+                  onChange={(event) => {
+                    setPronunciationText(event.target.value);
+                    setPronunciationPreview([]);
+                  }}
+                  placeholder={"నమస్కారం = na-mas-KAA-ram\nUPI = U P I"}
                   maxLength={2400}
                   disabled={busy}
                 />
               </label>
               <p className="muted">
-                Mix Telugu and English in the script. Enter one pronunciation
-                per line for names, abbreviations, or Telugu words that need a
-                correction.
+                Enter one word = hint per line. Telugu accepts native spelling
+                or Latin hints, for example నమస్కారం = na-mas-KAA-ram. Use aa
+                for long ఆ, ee/ii for ఈ, and oo/uu for ఊ. Capitals do not change
+                pitch, and hint hyphens do not add pauses. English rules stay in
+                English, for example UPI = U P I.
               </p>
+              <p className="muted">
+                Preview the resolved spelling. Telugu consonants follow the
+                original word; use Telugu spelling for other corrections. Leave
+                this empty for the original pronunciation.
+              </p>
+              <button
+                type="button"
+                disabled={busy || !["admin", "operator"].includes(role)}
+                onClick={() =>
+                  void run(async () => {
+                    await previewPronunciations();
+                  })
+                }
+              >
+                Preview pronunciations
+              </button>
+              {pronunciationPreview.length > 0 && (
+                <div role="status" aria-label="Resolved pronunciations">
+                  {pronunciationPreview.map((item, index) => (
+                    <p key={index}>
+                      <strong>{item.word}</strong> → {item.say_as}
+                      {item.phonetic_hint && (
+                        <span className="muted">
+                          {" "}
+                          (from {item.phonetic_hint})
+                        </span>
+                      )}
+                    </p>
+                  ))}
+                </div>
+              )}
             </details>
           )}
           <label>
@@ -423,7 +760,7 @@ export function SpeechPlayground({
                   <option value="angry">Angry</option>
                 </>
               )}
-              <option value="off">Use delivery options below</option>
+              <option value="off">Off — no emotion processing</option>
             </select>
             <span className="muted">
               Auto suggests delivery from the words. You can choose a different
@@ -434,7 +771,7 @@ export function SpeechPlayground({
             <details className="audio-tuning" open>
               <summary>Audio tuning</summary>
               <label>
-                Pacing context
+                Delivery category
                 <select
                   value={pacingPreset}
                   onChange={(event) => {
@@ -442,11 +779,62 @@ export function SpeechPlayground({
                       .value as keyof typeof pacingPresets;
                     setPacingPreset(preset);
                     setTuning(pacingPresets[preset].values);
+                    if (
+                      [
+                        "bright",
+                        "promotional",
+                        "reference_promotion",
+                        "reference_sweet",
+                        "reference_active",
+                        "reference_neutral",
+                        "reference_neutral_clear",
+                      ].includes(preset)
+                    ) {
+                      setStandardVoice(
+                        [
+                          "reference_promotion",
+                          "reference_sweet",
+                          "reference_active",
+                          "reference_neutral",
+                          "reference_neutral_clear",
+                        ].includes(preset)
+                          ? "promotion_reference"
+                          : "bhavana",
+                      );
+                      setMood(
+                        preset.startsWith("reference_neutral")
+                          ? "off"
+                          : preset === "reference_sweet"
+                            ? "warm"
+                            : "happy",
+                      );
+                      if (preset.startsWith("reference_neutral"))
+                        setDelivery("natural");
+                      setPace(1);
+                      setTone("original");
+                    }
                   }}
                   disabled={busy}
                 >
                   {Object.entries(pacingPresets).map(([key, preset]) => (
-                    <option key={key} value={key}>
+                    <option
+                      key={key}
+                      value={key}
+                      disabled={
+                        [
+                          "reference_promotion",
+                          "reference_sweet",
+                          "reference_active",
+                          "reference_neutral",
+                          "reference_neutral_clear",
+                        ].includes(key) &&
+                        !standardVoices.some(
+                          (item) =>
+                            item.id === "promotion_reference" &&
+                            item.configured,
+                        )
+                      }
+                    >
                       {preset.label}
                     </option>
                   ))}
@@ -490,7 +878,10 @@ export function SpeechPlayground({
               <button
                 type="button"
                 className="text-button"
-                onClick={() => setTuning(pacingPresets[pacingPreset].values)}
+                onClick={() => {
+                  setTuning(pacingPresets[pacingPreset].values);
+                  setSavedPresetId(null);
+                }}
                 disabled={busy}
               >
                 Reset preset
@@ -537,6 +928,20 @@ export function SpeechPlayground({
               <p className="muted">
                 Original keeps the voice’s own rate and pauses. Move a slider to
                 override it. The preview shows the measured rate.
+                {pacingPreset === "reference_neutral" &&
+                  " Emotions and audio effects are off. Native pace and pitch are preserved, with complete-sentence reading and short fades at joins."}
+                {pacingPreset === "reference_neutral_clear" &&
+                  " Emotions are off. Light clarity shaping preserves native pitch, original timing and smooth phrase joins; compression and fillers are off."}
+                {pacingPreset === "reference_active" &&
+                  " A consistent bright female delivery with complete-sentence phrasing, clearer initials and breathing room between paragraphs. Natural pitch variation is retained."}
+                {pacingPreset === "reference_sweet" &&
+                  " Uses the reference speaker with warm delivery, less boxy low mids, clearer syllables and gentle dynamics. Air is kept light; fillers are off."}
+                {pacingPreset === "reference_promotion" &&
+                  " Uses the calibrated reference voice with light air and 102 WPM pacing. English stays in English; exact speaker and accent similarity need listening review."}
+                {pacingPreset === "promotional" &&
+                  " Promotional videos use Bhavana with brighter presence, vocal body, gentle compression and a clear 115 WPM target. Pitch stays natural; fillers are off."}
+                {pacingPreset === "bright" &&
+                  " Bright uses Bhavana with gentle happy expression, lighter bass and extra clarity. Native pitch and pacing are preserved."}
               </p>
             </details>
           ) : (

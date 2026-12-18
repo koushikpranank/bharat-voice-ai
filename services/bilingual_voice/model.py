@@ -9,7 +9,7 @@ import numpy as np
 from fastapi import HTTPException
 
 from services.audio import wav_bytes
-from services.providers import Speech
+from services.speech_types import Speech
 from services.standard_voice.delivery import DELIVERIES, express_emotion
 from services.standard_voice.pronunciation import apply_pronunciations
 from services.standard_voice.tuning import SpeechTuning, count_words, tune_audio

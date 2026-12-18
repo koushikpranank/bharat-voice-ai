@@ -114,6 +114,20 @@ class Audit(Base):
     timestamp: Mapped[float] = mapped_column(Float, default=time.time)
 
 
+class SpeechRecord(Base):
+    __tablename__ = "speech_platform_records"
+    tenant_id: Mapped[str] = mapped_column(String(100), primary_key=True)
+    id: Mapped[str] = mapped_column(String(160), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(30), index=True)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    state: Mapped[str] = mapped_column(String(30), default="active", index=True)
+    available_at: Mapped[float] = mapped_column(Float, default=0, index=True)
+    lease_until: Mapped[float] = mapped_column(Float, default=0)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[float] = mapped_column(Float, default=time.time)
+
+
 def make_database(url):
     engine = create_engine(url, connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
                            pool_pre_ping=True)

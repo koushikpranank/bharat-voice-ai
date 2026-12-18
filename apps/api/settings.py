@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     stt_backend: str = "unavailable"
     whisper_model_path: str = ""
     whisper_cpu_threads: int = Field(default=0, ge=0)
+    whisper_min_encoder_seconds: float = Field(default=0, ge=0, le=30)
+    whisper_spoken_profile: Literal["legacy", "balanced", "accuracy"] = "legacy"
     whisper_device: str = "cpu"
     whisper_compute_type: str = "int8"
     ollama_url: str = "http://127.0.0.1:11434"
@@ -36,6 +38,7 @@ class Settings(BaseSettings):
     ollama_expected_digest: str = ""
     sentiment_timeout_seconds: int = Field(default=30, ge=1, le=60)
     ollama_context_tokens: int = Field(default=4096, ge=2048, le=32768)
+    spoken_llm_cpu_threads: int = Field(default=4, ge=1, le=64)
     tts_worker_url: str = ""
     tts_worker_key: str = ""
     tts_worker_backend: Literal["indicf5", "maya2_native", "f5_openbible_telugu"] = "indicf5"
@@ -45,6 +48,20 @@ class Settings(BaseSettings):
     research_tenant_id: str = "local"
     research_artifact_path: str = ""
     bilingual_voice_model_path: str = ""
+    realtime_tts_url: str = ""
+    realtime_tts_key: str = ""
+    realtime_tts_urls: list[str] = []
+    piper_service_url: str = ""
+    piper_service_key: str = ""
+    piper_max_resident_voices: int = Field(default=1, ge=1, le=2)
+    profile_cache_bytes: int = Field(default=8 * 1024 * 1024, ge=65536, le=64 * 1024 * 1024)
+    profile_cache_ttl: int = Field(default=600, ge=1, le=3600)
+    profile_max_inflight: int = Field(default=2, ge=1, le=8)
+    prepare_profile_samples: bool = True
+    stt_service_url: str = ""
+    stt_service_key: str = ""
+    stt_decode_profile: Literal["legacy", "balanced", "accuracy"] = "balanced"
+    stt_min_encoder_seconds: float = Field(default=30, ge=0, le=30)
     standard_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")
     standard_male_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-venkatesh-medium.onnx")
     standard_female_voice_model_path: str = str(Path(__file__).resolve().parents[2] / "data/models/piper-te/te_IN-padmavathi-medium.onnx")

@@ -1,0 +1,23 @@
+FROM python:3.11-slim AS assets
+WORKDIR /build
+COPY configs/bilingual-voice-lock.json configs/bilingual-voice-lock.json
+COPY scripts/download_frozen_voice.py scripts/download_frozen_voice.py
+RUN python scripts/download_frozen_voice.py --output /model
+
+FROM python:3.11-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends libsndfile1 && rm -rf /var/lib/apt/lists/*
+COPY services/realtime_tts/requirements.lock /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY --from=assets /model /app/model
+COPY services/realtime_tts services/realtime_tts
+COPY services/bilingual_voice/reference.py services/bilingual_voice/reference.py
+COPY services/standard_voice/__init__.py services/standard_voice/delivery.py services/standard_voice/pronunciation.py services/standard_voice/promotion.py services/standard_voice/
+COPY services/__init__.py services/audio.py services/
+COPY configs/bilingual-voice-lock.json configs/bilingual-voice-bhavana-lock.json configs/tts-approved-cache.json configs/
+COPY scripts/serve_realtime_tts.py scripts/serve_realtime_tts.py
+RUN useradd --create-home voice && chown -R voice:voice /app
+USER voice
+ENV BILINGUAL_VOICE_MODEL_PATH=/app/model OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+EXPOSE 8002
+CMD ["python", "-m", "scripts.serve_realtime_tts"]

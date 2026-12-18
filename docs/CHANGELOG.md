@@ -1,5 +1,89 @@
 # Changes after the initial pilot delivery
 
+## 18 December 2026 — Saved call demos on the dashboard
+
+Pinned both full bilingual call recordings to their profiles in the local workspace. Bhavana v3 opens at 1.05× with pitch preserved. Promotion Reference v2 retains the original 1.00× recording. Added G.711 μ-law phone previews and enabled pace changes during Sweet and clear streaming. The previous Bhavana sample and Natural Flow promotional preset remain available.
+
+## 18 December 2026 — Bhavana and Promotion Reference for phone calls
+
+Both bilingual female call profiles now default to 8 kHz WAV with separately tuned warmth, presence, brightness and volume. The new Sweet and clear tone shapes consonants inside telephone bandwidth and controls peaks after resampling. Stock v1 settings and recordings remain available, and the approved Natural Flow default is unchanged. Studio sample generation follows the selected profile rate. Verified the updated samples, live PCM streams and local G.711 round trips. All 280 Python tests passed with one optional skip, and all 39 frontend tests passed. See the [call voice settings](SPEECH_PLATFORM.md#8-khz-female-call-voices).
+
+## 18 December 2026 — Profile Studio, external speech API and reviewed learning
+
+Unified eleven installed voices/saved presets under strict versioned profiles with cached samples, categorized controls, custom duplication/editing/archive and persistent defaults. Added tenant-scoped profile CRUD, synthesis by profile with category overrides, bounded deterministic caching, progressive Hima events and 8 kHz signed 16-bit mono PCM. Isolated Piper in a warm private one-thread worker with one resident model by default and fast busy admission. Added durable post-call recording/transcript ingestion, a separate analyzer, vocabulary/timing proposals, explicit approval and version rollback. Numeric transcript disagreements cannot automatically rewrite facts. Enrollment and experimental tools are under Advanced. The default promotional recording is byte-identical through the new API, with emotions off and protected voice assets unchanged. See [contracts, migration, operating limits and measurements](SPEECH_PLATFORM.md). Local first-audio median was 236.92 ms across three uncached streams; twenty cached requests are not a twenty-live-call capacity claim. No Voiceagent live-route change or Render deployment was performed.
+
+## 18 December 2026 — Persistent default promotional female voice
+
+Made **Promotional Female — Natural Flow** the tenant's durable Playground default. The authenticated catalog identifies it, and reopening the Telugu Playground restores its saved speaker, seed, natural delivery, original tone/pace, EQ and emotions off. Generation waits for the settings to load. A missing default speaker is reported explicitly. The default pointer is separate from immutable recordings/manifests and does not change other languages or live conversational calls. Added tenant-isolation, reload and invalid-default tests.
+
+## 18 December 2026 — Approved promotional voice saved in the app
+
+User approved **Promotional Female — Natural Flow**. Verified that the app catalog and encrypted preview serve the exact approved 53.83-second recording, with the same private female speaker, seed 2026 and emotions off. Retained a private approval/checksum record and documented the Playground's Listen/Use controls. No voice settings, speaker assets or saved recordings were changed.
+
+## 18 December 2026 — Source-level promotional take correction
+
+Investigated the reported 6–9 and 14 second breaks in the generated phrases. Added an optional saved-preset generation seed, passed through the existing worker queue without changing speaker/model assets or default calls. A selected take bypasses cached audio made with the frozen seed. Saved **Promotional Female — Natural Flow** with seed 2026, the same private female speaker and emotions off; the full 53.83-second campaign and a first-18-seconds preview are available locally. Earlier presets remain intact. Same-text transient and pause diagnostics improve, and the English-only recognition check retains every word; Telugu and mixed recognition still has errors and requires native listening. All 258 backend tests passed (one optional skip), including end-to-end take propagation and cache isolation. No model training or new dependency was introduced.
+
+## 18 December 2026 — Promotional sentence continuity and softer processing
+
+Promotional reading groups adjacent short complete sentences within the existing 100-character budget, retaining punctuation, paragraph pauses and whole words. The campaign has 13 generated phrases instead of 18, reducing external joins from 17 to 12. Conversation splitting remains unchanged. Saved **Promotional Female — Smooth Joins** with the same speaker, original pitch controls, emotions off and lighter clarity/body/air shaping with additional output headroom. The regenerated API preview is 51.82 seconds, peak 0.694, with zero clipped samples. Previous presets and speaker assets are preserved. All 249 backend tests passed with one optional skip, and changed-source lint passed. Listening is still required to assess perceived clicks and naturalness.
+
+## 18 December 2026 — Brighter and fuller promotional female voice
+
+Saved **Promotional Female — Bright & Full** as a separate same-speaker option with +2 dB clarity, +1 dB body and +2 dB air. Original pitch, timing, smooth boundaries and emotions-off delivery are retained, with no bass boost, compression, fillers or new model. Its full 51.57-second preview is shaped from the preserved original studio recording and has zero clipped samples. The three existing neutral presets are unchanged. All 11 tuning and saved-preset tests passed; subjective listening remains the acceptance check.
+
+## 18 December 2026 — Telugu phonetic hints with the saved female voice
+
+Added source-guided Latin pronunciation hints at the API input boundary, including `నమస్కారం = na-mas-KAA-ram`. Hints resolve to Telugu spelling before synthesis, with a text-only preview in the Playground. Original consonants, clusters and nasal spellings guide disambiguation; vowel hints can correct vowel length. Ambiguous grouping requests syllable hyphens. English rules remain English. Saved speaker, pitch controls, neutral delivery, original timing settings and all frozen pronunciation/model checksums remain unchanged. No classifier, model or dependency is added.
+
+## 18 December 2026 — Pronunciation input guidance
+
+Telugu-to-Romanized pronunciation overrides now explain that Telugu spelling is required and that uppercase stress hints are unsupported. The Playground documents Telugu/English examples and leaving overrides empty for the native pronunciation. Structured API validation is displayed as readable, numbered pronunciation-rule errors instead of raw JSON. Voice settings, saved audio and pronunciation substitution behavior are unchanged.
+
+## 18 December 2026 — Saved neutral voice and light clarity option
+
+Saved the exact 51.57-second neutral studio recording as **Neutral Female — Original**, alongside **Neutral Female — Clear**. The clear preview is derived from the same samples with +1 dB presence, −1 dB low-mid body and +1 dB air; it preserves length and applies no pitch shift, time stretch, compression, fillers or emotion shaping. Preview audio and speaker snapshots use encrypted media storage, with tenant-scoped immutable manifests and checksums. The Playground can listen to either preview and apply its saved settings to new text. Saved generation rejects speaker changes instead of silently switching voices, and promotional post-EQ output retains zero-valued outer edges. Subjective clarity, pronunciation and likeness still require listening review. Validation: 209 Python tests passed (one optional skip), 35 frontend tests, production build, formatting and source lint passed. Both saved previews and neutral generation were verified through the running local API.
+
+## 18 December 2026 — Neutral delivery and smoother phrase joins
+
+Added **Clean neutral · emotions off** with native pace/pitch and no EQ, gain, compression, fillers or forced WPM. Emotion controls default to Off in the Playground and assistants; explicit Natural delivery bypasses both emotion shaping and transition carryover. Added optional 4 ms raised-cosine fades to promotional reading boundaries, preserving sample count and spoken-word interiors. The full neutral CLI render is 51.48 seconds with no clipped samples; a lossless WAV is provided for review of the reported join artifacts. Validation: 204 Python tests (one optional skip), 35 frontend tests, build, formatting and lint passed. Audible artifact removal remains a listening acceptance check.
+
+## 18 December 2026 — Active, sweet promotional reading
+
+Added a **Promotional videos · bright, active & sweet** category using the same private reference speaker, consistent Happy delivery, clearer presence and gentle dynamics at 114 WPM. Added opt-in complete-sentence reading with context-dependent sentence/paragraph gaps and same-script acronym spelling through the standard API, gateway and worker. The normal conversational mode keeps its existing short-phrase policy. Added an active campaign renderer and real English/mixed/streamed API checks. The full export is 50.01 seconds with no clipped WAV/MP3 samples. Validation: 200 Python tests passed (one optional skip), all 35 frontend tests, build, formatting and lint passed. Native listening remains required for subjective naturalness and pronunciation approval.
+
+## 26 November 2026 — Closer reference voice calibration
+
+Replaced the single-passage promotional profile with a private twelve-window speaker pool and the expressive va1 opening, after comparing seventeen profiles and eight seed variants. Added optional multi-recording identity pooling to the reproducible builder. The reference-match preset uses 102 WPM, −1 dB bass and +6 dB air, with a 1 WPM slider step. The revised full read is 55.88 seconds and its measured pitch/spectral balance is closer to the supplied reference. English finalists transcribed correctly; exact identity, accent and expressive matching remain unverified. The earlier recording/profile are preserved privately. Reference/worker/tuning tests (29), web build, formatting and lint passed.
+
+## 26 November 2026 — Private reference-conditioned promotion voice
+
+Added a CPU-only, checksummed one-time speaker/reference extractor and a saved **Promotion Reference** profile, tested against both supplied recordings. Added optional custom-profile validation, lazy base graph loading, speaker selection across standard/progressive/assistant speech, and a **Promotional videos · warm reference** category. Generated the full 51.81-second campaign and an English check while preserving the input scripts. The custom profile is private and requires extra base graphs; its measured resource cost and listening limitations are documented in [reference voice setup](REFERENCE_PROMOTIONAL_VOICE.md). Validation: 193 Python tests passed (one optional skip), all 35 frontend tests, build, formatting, lint, five Srinivas reference comparisons and real Playground generation passed. No exact speaker/accent or production concurrency claim is made.
+
+## 26 November 2026 — Promotional video voice category
+
+Added **Promotional videos · bright & full**, selecting Bhavana with the existing gentle Happy expression, 115 WPM target, brighter presence/air, vocal body and soft dynamics compression. Added editable Vocal fullness, Brightness / air and Dynamic fullness bars; other presets default these controls to zero. The conversational engine and frozen original profiles are unchanged. Added an offline campaign mastering command, source/script manifest check, WAV/MP3 exports and audio measurements. The complete export is 49.58 seconds with no clipped samples. Validation: 45 relevant Python tests, all 35 frontend tests, build, formatting and lint passed. Audience attention and native pronunciation remain listening/field acceptance checks.
+
+## 25 November 2026 — Bright female campaign delivery
+
+Added a reusable **Bright, warm & playful · Bhavana** Playground preset with manual gentle happy expression, native pace/pitch, lighter bass and a small clarity/volume lift. Existing tuning bars remain editable. Added the supplied Telugu campaign script and a local renderer that preserves paragraph separation and writes complete audio, preview, native-happy comparison and clipping/timing measurements. The eleven-paragraph recording is 56.81 seconds with no clipped samples. The tone treatment uses the existing CPU model and does not imply newly learned expressive prosody or native-listener approval. Build, formatting, lint, 29 relevant Python tests and all 35 frontend tests passed.
+
+## 24 November 2026 — Female bilingual voice in the shared CPU service
+
+Added Bhavana as the female counterpart to the existing Srinivas preset, using the same pinned bilingual model and delivery/pronunciation settings. Both speakers share one model and inference lane. Added a female voice lock/reference set, speaker-aware audio caching, explicit voice selection through every streamed assistant clause, and female selection in the Playground/assistant UI. Male speech remains available; missing profiles fail instead of silently switching speakers. See [female voice setup and verification](FEMALE_BILINGUAL_VOICE.md).
+
+## 23 November 2026 — Streaming clauses and measured CPU tradeoffs
+
+Connected the assistant to incremental structured LLM clauses, bounded producer/output queues and cancellation across LLM/gateway/TTS work. Reused tenant-scoped approved knowledge without an extra sentiment call. Increased the legacy JSON reply budget to avoid incomplete structured replies. Added a measured balanced STT profile with a larger text-token budget and text-only decoding; retained the current turbo checkpoint after a faster small candidate had much worse transcript errors.
+
+Added style-aware generic prompt caching, hit/miss telemetry, a five-conversation replay and an optional one-to-four-process CPU TTS pool with stable call routing and cancellation fanout. The default stays at one worker. Both replicas matched the frozen reference voice. Controlled comparisons and limits are documented in [the optimization guide](STREAMING_CALL_OPTIMIZATION.md) and `evaluations/cpu-call-optimization-v2.json`. Validation: 174 Python tests passed (one optional skip), 35 browser tests passed, build/lint/format/whitespace checks passed, and a browser smoke displayed the streamed reply and first-audio timing.
+
+## 23 November 2026 — Isolated CPU call-voice service
+
+Added a checksummed Srinivas voice profile and five local reference recordings, a minimal one-thread ONNX TTS service, isolated warm Whisper service, progressive WAV phrase transport, bounded fair scheduling, queue deadlines, stale-turn rejection and cooperative cancellation between ONNX graph calls. Added immediate browser playback cancellation, approved greeting caching, reply-LLM delivery metadata, and compatibility with existing Playground controls. The default launcher starts the independent processes; `--in-process-models` retains the comparison path.
+
+Added a pinned minimal worker environment, verified model provisioning, a dedicated Dockerfile, a single-instance Render pilot blueprint, reference comparison tooling and HTTP burst/soak benchmarks. This is a local implementation; cloud deployment and long-duration production acceptance remain pending. Measurements and operating instructions are in [the isolated CPU TTS guide](ISOLATED_CPU_TTS.md). Validation: 158 Python tests passed (one optional skip), all 35 browser tests, Python lint, web build, formatting and diff whitespace checks passed. Local results include twenty-caller burst/staggered tests, a final ten-caller check, five reference comparisons and real cancellation checks; see the guide for rejected-request counts and production limitations.
+
 
 ## 23 November 2026 — CPU studio, contextual delivery, and bilingual previews
 

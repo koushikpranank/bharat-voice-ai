@@ -12,6 +12,7 @@ from fastapi import HTTPException
 
 from services.language import LANGUAGES
 from services.speech_input import RecognitionIssue
+from services.speech_types import Speech
 from services.whisper_decoder import encoder_frame_limit, load_whisper
 
 
@@ -20,13 +21,6 @@ class Transcript:
     text: str
     language_code: str
     confidence: float
-
-
-@dataclass
-class Speech:
-    audio: bytes
-    sample_rate: int
-    model_version: str
 
 
 class STT(Protocol):
@@ -77,13 +71,21 @@ class WhisperSTT:
             short_turn = 0 < duration <= 8
             # Keep the full recording plus trailing context, trimming only the
             # remaining silence from Whisper's 30-second encoder input.
-            frame_limit = encoder_frame_limit.set(2 * ceil((duration + 2.5) * 50) if short_turn else None)
+            minimum = round(getattr(self.settings, "whisper_min_encoder_seconds", 0) * 100)
+            frame_limit = encoder_frame_limit.set(max(minimum, 2 * ceil((duration + 2.5) * 50)) if short_turn else None)
             options = {"max_new_tokens": 96, "no_repeat_ngram_size": 5} if short_turn else {}
+            profile = getattr(self.settings, "whisper_spoken_profile", "legacy")
+            beam = 1 if short_turn else 5
+            if short_turn and profile in {"balanced", "accuracy"}:
+                # Telugu byte/subword sequences can exceed 96 tokens in a short turn.
+                # Text-only decoding avoids spending work on unused timestamp tokens.
+                options.update(max_new_tokens=256, without_timestamps=True)
+                beam = 3 if profile == "accuracy" else 1
             try:
                 segments, info = self.model.transcribe(
                     io.BytesIO(audio), language=language[:2] if language else None,
                     task="transcribe", multilingual=False, vad_filter=True,
-                    beam_size=1 if short_turn else 5, temperature=0.0,
+                    beam_size=beam, temperature=0.0,
                     condition_on_previous_text=False, chunk_length=15,
                     hotwords=spelling_hints.strip() if spelling_hints else None, **options,
                 )
@@ -139,6 +141,9 @@ class Providers:
         from services.sentiment import LocalSentiment
         from services.standard_voice.library import StandardVoiceLibrary
         self.stt = WhisperSTT(settings) if settings.stt_backend == "faster-whisper" else UnavailableSTT()
+        if getattr(settings, "stt_service_url", ""):
+            from services.realtime_tts.client import RemoteSTT
+            self.stt = RemoteSTT(settings)
         self.tts = WorkerTTS(settings)
         self.standard_tts = StandardVoiceLibrary(settings)
         self.llm = OllamaLLM(settings)

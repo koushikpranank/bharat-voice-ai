@@ -7,6 +7,11 @@ import { localWorkspaceRequest, workspaceCredential } from './server/workspaceAc
 export default defineConfig(({ command, mode }) => {
   const environment = loadEnv(mode, fileURLToPath(new URL('../../', import.meta.url)), '');
   const credential = command === 'serve' ? workspaceCredential(environment) : '';
+  const apiPort = Number(process.env.STUDIO_API_PORT || environment.STUDIO_API_PORT || 8000);
+  if (!Number.isInteger(apiPort) || apiPort < 1 || apiPort > 65535) {
+    throw new Error('STUDIO_API_PORT must be a port between 1 and 65535');
+  }
+  const apiTarget = `http://127.0.0.1:${apiPort}`;
   const installAccess = (server: Pick<ViteDevServer, 'middlewares'>) => {
     server.middlewares.use('/v1', (request, response, next) => {
       if (!localWorkspaceRequest(request.headers)) {
@@ -28,8 +33,8 @@ export default defineConfig(({ command, mode }) => {
     server: {
       host: '127.0.0.1', port: 5173, strictPort: true,
       proxy: {
-        '/v1': { target: 'http://127.0.0.1:8000', ws: false },
-        '/healthz': 'http://127.0.0.1:8000',
+        '/v1': { target: apiTarget, ws: false },
+        '/healthz': apiTarget,
       },
     },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },

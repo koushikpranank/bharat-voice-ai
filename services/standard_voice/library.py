@@ -27,9 +27,19 @@ class StandardVoiceLibrary:
                        for key,path in paths.items()}
         if primary.path:
             self.voices[self.default_voice] = primary
+        if getattr(settings, "piper_service_url", ""):
+            from services.standard_voice.remote_piper import RemotePiperVoice
+            self.voices = {key: RemotePiperVoice(settings, value) for key, value in self.voices.items()}
         self.bilingual = {}
         root = getattr(settings, "bilingual_voice_model_path", "")
-        if root:
+        if getattr(settings, "realtime_tts_url", ""):
+            from services.realtime_tts.client import RemoteBilingualVoice
+            self.bilingual = {name.lower(): RemoteBilingualVoice(settings, name) for name in ("Srinivas", "Bhavana")}
+            if root and (Path(root) / "custom/promotion-reference.json").is_file():
+                self.bilingual["promotion_reference"] = RemoteBilingualVoice(settings, "Promotion Reference")
+            self.voices.update(self.bilingual)
+            self.default_voice = "srinivas"
+        elif root:
             self.bilingual = {name.lower(): BilingualVoice(root, name) for name in ("Bhavana", "Srinivas")}
             self.voices.update(self.bilingual)
         self.label = self.voices[self.default_voice].label
@@ -49,14 +59,14 @@ class StandardVoiceLibrary:
                  "default_tone":"deep_clear"} for key,voice in self.voices.items() if key not in self.bilingual]
         bilingual_options = [
             {"id": key, "label": voice.label, "name": voice.voice_name,
-             "presentation": "female" if key == "bhavana" else "male",
-             "description": "Bilingual Telugu and English in one speaker. Preview voice.",
+             "presentation": "female" if key in {"bhavana", "promotion_reference"} else "male",
+             "description": "Reference-conditioned promotional preview; accent needs listening review." if key == "promotion_reference" else "Bilingual Telugu and English in one speaker. Preview voice.",
              "configured": voice.configured, "default_pace": 1.0, "default_tone": "original"}
             for key, voice in self.bilingual.items()
         ]
         return piper_options + bilingual_options
 
-    async def synthesize(self, text, language, *, voice=None, delivery="calm", pace=None, tone="deep_clear", pause_ms=None, pronunciations=()):
+    async def synthesize(self, text, language, *, voice=None, delivery="calm", pace=None, tone="deep_clear", pause_ms=None, pronunciations=(), phrase_mode="conversation", seed=None, phrase_pause_ms=None, sentence_gap_ms=None):
         key = voice or self.default_voice
         if key not in self.voices:
             raise HTTPException(422,"Choose an installed speaking voice")
@@ -64,6 +74,17 @@ class StandardVoiceLibrary:
         if not selected.configured:
             raise HTTPException(503, f"{selected.voice_name} is not installed. Run scripts/setup_standard_voice.py --voice {key} --add-only, then restart the API.")
         selected_pace = pace if pace is not None else next(option["default_pace"] for option in self.options if option["id"] == key)
+        if key in self.bilingual and getattr(selected, "settings", None) is not None:
+            return await selected.synthesize(text, language, delivery=delivery, pace=selected_pace,
+                                             tone=tone, pause_ms=pause_ms, pronunciations=pronunciations,
+                                             phrase_mode=phrase_mode, **({"seed": seed} if seed is not None else {}),
+                                             **({"phrase_pause_ms": phrase_pause_ms} if phrase_pause_ms is not None else {}),
+                                             **({"sentence_gap_ms": sentence_gap_ms} if sentence_gap_ms is not None else {}))
+        if seed is not None:
+            raise HTTPException(422, "This saved take requires the dedicated bilingual worker")
+        if getattr(selected, "remote", False):
+            return await selected.synthesize(text, language, delivery=delivery, pace=selected_pace, tone=tone,
+                                             pause_ms=pause_ms, pronunciations=pronunciations)
         async with self.lock:
             return await selected.synthesize(
                 text, language, delivery=delivery, pace=selected_pace, tone=tone,

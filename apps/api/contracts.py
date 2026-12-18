@@ -4,7 +4,8 @@ from pydantic import BaseModel, Field
 
 from services.language import Locale, Style
 from services.sentiment import Mood
-from services.standard_voice.pronunciation import Pronunciation
+from services.speech_platform.schema import ProfileOverrides
+from services.standard_voice.phonetic_hints import InputPronunciation
 from services.standard_voice.tuning import SpeechTuning
 
 
@@ -37,14 +38,25 @@ class SynthesisRequest(BaseModel):
 
 class StandardSpeechRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1200)
-    language_code: Locale
+    language_code: Locale = "te-IN"
+    profile_id: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")
+    overrides: ProfileOverrides | None = None
+    phone_preview: bool = False
+    stream: bool = False
+    seed: int | None = Field(default=None, ge=0, le=2**32 - 1, strict=True)
     delivery: Literal["calm", "natural"] = "calm"
     mood: Mood = "off"
-    voice: Literal["venkatesh", "padmavathi", "bhavana", "srinivas"] | None = None
+    voice: Literal["venkatesh", "padmavathi", "bhavana", "srinivas", "promotion_reference"] | None = None
     tuning: SpeechTuning | None = None
-    pronunciations: list[Pronunciation] = Field(default_factory=list, max_length=24)
+    pronunciations: list[InputPronunciation] = Field(default_factory=list, max_length=24)
     pace: float | None = Field(default=None, ge=.8, le=1.5, allow_inf_nan=False)
     tone: Literal["deep_clear", "original"] = "deep_clear"
+    reading_mode: Literal["conversation", "promotional"] = "conversation"
+    preset_id: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9_-]{0,63}$")
+
+
+class PronunciationPreviewRequest(BaseModel):
+    pronunciations: list[InputPronunciation] = Field(default_factory=list, max_length=24)
 
 
 class SentimentRequest(BaseModel):

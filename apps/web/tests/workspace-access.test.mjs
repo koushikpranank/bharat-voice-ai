@@ -85,3 +85,28 @@ test("mood-aware speech exposes actual response metadata with the audio", async 
     assert.equal(await audio.text(), "test audio");
   } finally { globalThis.fetch = previous; }
 });
+
+test("pronunciation validation identifies the rule without exposing raw error internals", async () => {
+  const previous = globalThis.fetch;
+  const message = "This hint does not match the Telugu word. Enter Telugu spelling or a matching phonetic hint.";
+  globalThis.fetch = async () => new Response(JSON.stringify({ detail: [{
+    type: "value_error", loc: ["body", "pronunciations", 0], msg: `Value error, ${message}`,
+    input: { word: "నమస్కారం", say_as: "hello" }, ctx: { error: {} },
+  }] }), { status: 422 });
+  try {
+    await assert.rejects(new Api().blob("/v1/tts/standard", "POST", {}), (error) => {
+      assert.equal(error.message, `Pronunciation rule 1: ${message}`);
+      assert.ok(!error.message.includes('"ctx"'));
+      assert.ok(!error.message.includes('"input"'));
+      return true;
+    });
+  } finally { globalThis.fetch = previous; }
+});
+
+test("malformed validation details use the normal request error fallback", async () => {
+  const previous = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ detail: [null, { msg: {} }] }), { status: 422 });
+  try {
+    await assert.rejects(new Api().request("/v1/test"), /^Error: Request failed$/);
+  } finally { globalThis.fetch = previous; }
+});

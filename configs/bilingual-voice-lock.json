@@ -1,0 +1,164 @@
+{
+  "profile": "srinivas-bilingual-v1",
+  "repository": "Prahaladha/hima-tts-nano-te-ONNX",
+  "revision": "8fd92e3956163815892f6adcf7e3aae91e70272b",
+  "runtime_sha256": "2a991b3a08cc1a3c797891948c117a6395c4cc1079eca56ab1a98cfffa166ba7",
+  "voice": "Srinivas",
+  "seed": 1729,
+  "sample_rate": 24000,
+  "pace": 1.0,
+  "tone": "original",
+  "pause_seconds": 0.18,
+  "assets": {
+    "config.yaml": "cf1732252209238053e052c89f0398f86d62e5ac288aa6aef243895122988c0b",
+    "tokenizer.model": "3e870fd3437b3616810c66a6834dd582d55300f106bc63dec3d3aec0e53f151f",
+    "prefix.safetensors": "b46229533f19d41cbcd6c294aa1ab28b9e44c37920d682e25b1b2a043a1f13cc",
+    "voices/voices.json": "a8f97e0b396195c9ff621ad7cb4ac5849fc473137a9972890c303d4df9ea1247",
+    "voices/voices.safetensors": "217d6836ca534cadcb82b89748e0816b14f05bb69754b05af2997014049d34fc",
+    "onnx/voices/frame_int8.onnx": "d0b5158a3740427aa406ab2cc1691a15c29dbc9318020fcbfe650dfa71b476f3",
+    "onnx/voices/step_int8.onnx": "a2d0dbbac3cd39f86d7b3125c405418a02d0cf1132b9e3cf64546ca4f3487f22",
+    "onnx/decoder_int8.onnx": "ca22d2751cbff909a0d98783fcc5df3315351000a60219ef6bb221b7261596fb",
+    "hima_onnx/__init__.py": "2a991b3a08cc1a3c797891948c117a6395c4cc1079eca56ab1a98cfffa166ba7",
+    "text/normalize.py": "dffd2ac0e74f0e0e541198fea0381d4af8f88f296ea8229a62677480ef1135cc",
+    "text/indic_languages.py": "02ca3cfa2274e8ce76e843b694387e88840ef7e246ffd44e0e83045cc230f90c"
+  },
+  "deliveries": {
+    "natural": {
+      "length_scale": 1.0,
+      "noise_scale": 0.667,
+      "noise_w_scale": 0.8,
+      "volume": 1.0,
+      "leading_seconds": 0,
+      "trailing_seconds": 0,
+      "sentence_gap_seconds": 0,
+      "fade_seconds": 0,
+      "body_gain": 0,
+      "presence_gain": 0,
+      "active_rms": 0
+    },
+    "calm": {
+      "length_scale": 1.0,
+      "noise_scale": 0.5,
+      "noise_w_scale": 0.6,
+      "volume": 0.7,
+      "leading_seconds": 0.04,
+      "trailing_seconds": 0.08,
+      "sentence_gap_seconds": 0.16,
+      "fade_seconds": 0.006,
+      "body_gain": 0,
+      "presence_gain": 0,
+      "active_rms": 0
+    },
+    "warm": {
+      "length_scale": 0.97,
+      "noise_scale": 0.5,
+      "noise_w_scale": 0.6,
+      "volume": 0.72,
+      "leading_seconds": 0.04,
+      "trailing_seconds": 0.08,
+      "sentence_gap_seconds": 0.14,
+      "fade_seconds": 0.006,
+      "body_gain": 0,
+      "presence_gain": 0,
+      "active_rms": 0
+    },
+    "empathetic": {
+      "length_scale": 1.04,
+      "noise_scale": 0.5,
+      "noise_w_scale": 0.6,
+      "volume": 0.65,
+      "leading_seconds": 0.06,
+      "trailing_seconds": 0.1,
+      "sentence_gap_seconds": 0.22,
+      "fade_seconds": 0.006,
+      "body_gain": 0,
+      "presence_gain": 0,
+      "active_rms": 0
+    },
+    "happy": {
+      "length_scale": 0.98,
+      "noise_scale": 0.53,
+      "noise_w_scale": 0.63,
+      "volume": 0.74,
+      "leading_seconds": 0.04,
+      "trailing_seconds": 0.08,
+      "sentence_gap_seconds": 0.15,
+      "fade_seconds": 0.006,
+      "body_gain": 0.02,
+      "presence_gain": 0.04,
+      "active_rms": 0.182
+    },
+    "excited": {
+      "length_scale": 0.94,
+      "noise_scale": 0.56,
+      "noise_w_scale": 0.65,
+      "volume": 0.76,
+      "leading_seconds": 0.03,
+      "trailing_seconds": 0.08,
+      "sentence_gap_seconds": 0.14,
+      "fade_seconds": 0.006,
+      "body_gain": 0,
+      "presence_gain": 0.06,
+      "active_rms": 0.19
+    },
+    "sad": {
+      "length_scale": 1.08,
+      "noise_scale": 0.47,
+      "noise_w_scale": 0.56,
+      "volume": 0.67,
+      "leading_seconds": 0.05,
+      "trailing_seconds": 0.09,
+      "sentence_gap_seconds": 0.2,
+      "fade_seconds": 0.007,
+      "body_gain": 0,
+      "presence_gain": -0.02,
+      "active_rms": 0.153
+    },
+    "angry": {
+      "length_scale": 0.96,
+      "noise_scale": 0.53,
+      "noise_w_scale": 0.63,
+      "volume": 0.76,
+      "leading_seconds": 0.04,
+      "trailing_seconds": 0.08,
+      "sentence_gap_seconds": 0.14,
+      "fade_seconds": 0.006,
+      "body_gain": 0.05,
+      "presence_gain": 0.04,
+      "active_rms": 0.192
+    }
+  },
+  "pronunciation_source_sha256": "09605c04d9cdfe67b1e5734cea60d75ce8d8551583fc788266029bdd8f863c55",
+  "references": [
+    {
+      "id": "greeting",
+      "text": "సరే, చెప్పండి.",
+      "delivery": "calm",
+      "pcm_wav_sha256": "351a5c1fb081e933ee27322eb6a21b8d42cb00be2c5e35faf483c53efe519112"
+    },
+    {
+      "id": "mixed-payment",
+      "text": "మీ payment receipt చూసి వెంటనే తెలియజేస్తాను.",
+      "delivery": "calm",
+      "pcm_wav_sha256": "a2e090027bb84164aa4381bdf9696a06c7b22b10bd82ec3ff6567bb7f2dcc92c"
+    },
+    {
+      "id": "mixed-order",
+      "text": "దయచేసి మీ order number చెప్పగలరా?",
+      "delivery": "calm",
+      "pcm_wav_sha256": "0368bfabd9c0c0e72f21fa9696cc4d37f88ed1160355aa5f4984387e0fc9863b"
+    },
+    {
+      "id": "happy",
+      "text": "Finally మనం గెలిచాం! ఇది చాలా మంచి వార్త.",
+      "delivery": "happy",
+      "pcm_wav_sha256": "f2498a02cb3a53b30c500bcdda0c3d07bc0e8cc4f317e4d4b06d846aee8f2e21"
+    },
+    {
+      "id": "gentle",
+      "text": "మీకు జరిగిన ఇబ్బందికి చింతిస్తున్నాను. నేను సహాయం చేస్తాను.",
+      "delivery": "empathetic",
+      "pcm_wav_sha256": "3cfc8ca677a57beaae5c2361ff96897957ef8378e495c074c33bd6cfc11c9c65"
+    }
+  ]
+}

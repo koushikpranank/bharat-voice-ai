@@ -29,7 +29,7 @@ export function ConversationStudio({
     [processing, setProcessing] = useState(false),
     [messages, setMessages] = useState<Turn[]>([]),
     [text, setText] = useState(""),
-    [mood, setMood] = useState("auto"),
+    [mood, setMood] = useState("off"),
     [audioUrl, setAudioUrl] = useState("");
   const sessionRef = useRef(""),
     generation = useRef(0),
@@ -142,7 +142,7 @@ export function ConversationStudio({
               setMode("piper");
             }}
           >
-            Piper voice assistant
+            Voice assistant
           </button>
         )}
         <button
@@ -172,6 +172,7 @@ export function ConversationStudio({
           language={language}
           onError={onError}
           piperVoices={activeMode === "piper" ? piperVoices : undefined}
+          progressive={capabilities?.standard_tts?.progressive ?? false}
         />
       ) : (
         <section className="panel conversation-panel">

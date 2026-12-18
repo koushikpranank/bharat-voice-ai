@@ -1,7 +1,9 @@
+import asyncio
 import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -9,6 +11,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from apps.api.db import make_database
 from apps.api.security import RateLimiter, authenticate
 from apps.api.settings import get_settings
+from apps.api.validation import validation_errors
 from packages.telemetry import REQUESTS
 from services.language import LANGUAGES
 from services.storage import MediaStore
@@ -28,16 +31,26 @@ def create_app(settings=None, providers=None):
         app.state.settings = settings
         from services.providers import Providers
         app.state.providers = providers or Providers(settings)
+        from services.speech_platform.synthesis import SynthesisRuntime
+        app.state.profile_runtime = SynthesisRuntime(settings.profile_cache_bytes, settings.profile_cache_ttl,
+                                                    settings.profile_max_inflight)
+        if settings.prepare_profile_samples:
+            from services.speech_platform.bootstrap import prepare_samples
+            await asyncio.to_thread(prepare_samples, app)
+        from services.spoken_pipeline import AssistantTurns
+        app.state.assistant_turns = AssistantTurns()
         app.state.limiter = RateLimiter(settings.rate_limit_per_minute, settings.redis_url)
         yield
         engine.dispose()
 
     app = FastAPI(title="Bharat Voice AI", version="0.1.0", lifespan=lifespan)
+    app.add_exception_handler(RequestValidationError, validation_errors)
     from apps.api.limits import BodyLimitMiddleware
     app.add_middleware(BodyLimitMiddleware, maximum=settings.max_upload_bytes + 65536)
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
-                       allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"],
-                       expose_headers=["X-Request-ID", "X-Delivery-Profile", "X-Text-Sentiment", "X-Sentiment-Status", "X-Mood-Method"])
+                       allow_methods=["GET", "POST", "PUT", "DELETE"], allow_headers=["Authorization", "Content-Type"],
+                       expose_headers=["X-Request-ID", "X-Delivery-Profile", "X-Text-Sentiment", "X-Sentiment-Status", "X-Mood-Method",
+                                       "X-Profile-ID", "X-Profile-Version", "X-Cache", "X-Audio-Sample-Rate", "X-Generation-Ms"])
 
     @app.middleware("http")
     async def envelope(request: Request, call_next):
@@ -87,12 +100,24 @@ def create_app(settings=None, providers=None):
     app.include_router(enrollment_router)
     from apps.api.synthesis import router as synthesis_router
     app.include_router(synthesis_router)
+    from apps.api.pronunciations import router as pronunciations_router
+    app.include_router(pronunciations_router)
+    from apps.api.saved_voice_presets import router as saved_presets_router
+    app.include_router(saved_presets_router)
+    from apps.api.profiles import router as profiles_router
+    app.include_router(profiles_router)
+    from apps.api.learning import router as learning_router
+    app.include_router(learning_router)
     from apps.api.sessions import router as sessions_router
     app.include_router(sessions_router)
     from apps.api.research_lab import router as research_router
     app.include_router(research_router)
     from apps.api.sentiment import router as sentiment_router
     app.include_router(sentiment_router)
+    from apps.api.realtime_tts import router as realtime_router
+    app.include_router(realtime_router)
+    from apps.api.spoken_assistant import router as assistant_router
+    app.include_router(assistant_router)
     return app
 
 

@@ -9,6 +9,7 @@ dependencies = [
   "cryptography==46.0.3", "numpy==2.2.6", "soundfile==0.13.1",
   "httpx==0.28.1", "boto3==1.40.74", "redis==7.0.1", "prometheus-client==0.23.1",
   "pyyaml==6.0.3", "imageio-ffmpeg==0.6.0", "alembic==1.17.2",
+  "psutil==7.2.2",
 ]
 [project.optional-dependencies]
 analysis = ["librosa==0.11.0", "silero-vad==6.2.0", "torch==2.8.0", "torchaudio==2.8.0"]

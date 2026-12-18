@@ -136,3 +136,44 @@ def test_english_only_checkpoint_cannot_silently_replace_regional_recognition(cl
     provider.model = SimpleNamespace(model=SimpleNamespace(is_multilingual=False))
     with pytest.raises(HTTPException, match="multilingual checkpoint"):
         provider._transcribe(b"test", "te-IN")
+
+
+async def test_isolated_stt_can_keep_full_encoder_context_for_short_turns(client):
+    from services.whisper_decoder import encoder_frame_limit
+
+    observed = []
+
+    class Decoder:
+        model = SimpleNamespace(is_multilingual=True)
+
+        def transcribe(self, *args, **options):
+            observed.append((encoder_frame_limit.get(), options["beam_size"]))
+            return iter([SimpleNamespace(text="మీ order number చెప్పండి")]), SimpleNamespace(
+                language="te", language_probability=1)
+
+    settings = client.app.state.settings.model_copy(update={"whisper_min_encoder_seconds": 30})
+    provider = WhisperSTT(settings)
+    provider.model = Decoder()
+    await provider.transcribe(audio_fixture(2), "te-IN", quick=True)
+    assert observed == [(3000, 1)]
+    assert encoder_frame_limit.get() is None
+
+
+async def test_balanced_stt_keeps_a_larger_text_budget_without_timestamp_work(client):
+    observed = []
+
+    class Decoder:
+        model = SimpleNamespace(is_multilingual=True)
+
+        def transcribe(self, *args, **options):
+            observed.append(options)
+            return iter([SimpleNamespace(text="మీ payment receipt")]), SimpleNamespace(language="te", language_probability=1)
+
+    settings = client.app.state.settings.model_copy(update={"whisper_spoken_profile": "balanced", "whisper_min_encoder_seconds": 30})
+    provider = WhisperSTT(settings)
+    provider.model = Decoder()
+    await provider.transcribe(audio_fixture(2), "te-IN", quick=True)
+    assert observed[0]["max_new_tokens"] == 256
+    assert observed[0]["without_timestamps"] is True
+    assert observed[0]["beam_size"] == 1
+    assert observed[0]["task"] == "transcribe"

@@ -1,0 +1,165 @@
+{
+  "assets": [
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/__init__.py",
+      "sha256": "cc0c7fd0f216f828ca13cc09c37c936b9211a784b00ab9cad6430deba8ba3a93",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/__main__.py",
+      "sha256": "aab0f4df5aec6f4dc42b32891a675f8a9560f2e63c51dcc5ade70a2bad4341b6",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/attention.py",
+      "sha256": "e9d1eccb50310c266c236c22c37baab3441703d83b2b7d31e84f1781514d13c2",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/conv.py",
+      "sha256": "36b845613b873540a0e518a06f588cb3d46e136c488eaa7196ba752fd4536a6f",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/dummy_quantizer.py",
+      "sha256": "acf73581ec75a61d43c7e604169264d03b50401b73ca1e3263adff4da4eca6a7",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/layer_scale.py",
+      "sha256": "f47e9764170984a61c55bfe4b82e85b8dc51922dc8a7f8589512a6a4c7cf2eec",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/mimi.py",
+      "sha256": "f41ba306d2ad3a20b67e6217f06c99ba260ee48a7b0b24c5aef2ce210e7dca03",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/resample.py",
+      "sha256": "b252f607b4c1552954ca0579a937fd11a878c577de8c1d04d0ef3806d990c0a7",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/rope.py",
+      "sha256": "44aeb5de0b10f1b4334d84601d88a55ce56d2cc87a46e6c7e3b397eec29e1c5b",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/seanet.py",
+      "sha256": "64b73a83f4c383a4acee855143f98906873f2d1b225c9672529d1bbe8d34c79c",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/stateful_module.py",
+      "sha256": "9d9cfb25b43187e0afffafa7212a362db9e41cf31e96aa9f0d0982fb555bec7b",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/codec/transformer.py",
+      "sha256": "55705cbdf77967376d9ce8a4330c06b855d67433feace8e9be368ec42f80e194",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/flow_head.py",
+      "sha256": "de0ff9436c189b721d548d32219daba29b78f901eae30cfb229e3754a1aee654",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/model.py",
+      "sha256": "e86b28239310250d52d1b7f5bb544e1c225982c83ae5a79099d4ca3e01a343a6",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/text/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/text/indic_languages.py",
+      "sha256": "02ca3cfa2274e8ce76e843b694387e88840ef7e246ffd44e0e83045cc230f90c",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/text/normalize.py",
+      "sha256": "dffd2ac0e74f0e0e541198fea0381d4af8f88f296ea8229a62677480ef1135cc",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "hima_tts/tts.py",
+      "sha256": "837b99c433da655ce63460b1daa3c7c129f461efbc76b563cdaecf788c7b0106",
+      "destination": "extractor"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te",
+      "revision": "af61ec03fa408d48effdaa4ee0d5ad9e54e6e4fd",
+      "file": "codec.safetensors",
+      "sha256": "3f525a648a15a853adc3aa357ab164361c4a058ace68be9b342b8f81d94030ba",
+      "destination": "extractor"
+    },
+    {
+      "repository": "speechbrain/spkrec-ecapa-voxceleb",
+      "revision": "0f99f2d0ebe89ac095bcc5903c4dd8f72b367286",
+      "file": "embedding_model.ckpt",
+      "sha256": "0575cb64845e6b9a10db9bcb74d5ac32b326b8dc90352671d345e2ee3d0126a2",
+      "destination": "ecapa"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te-ONNX",
+      "revision": "8fd92e3956163815892f6adcf7e3aae91e70272b",
+      "file": "onnx/base/frame_int8.onnx",
+      "sha256": "c08f72005beee3cabe489c331de2f87ce4ed29a38e3d08e4675c77320c79a152",
+      "destination": "runtime"
+    },
+    {
+      "repository": "Prahaladha/hima-tts-nano-te-ONNX",
+      "revision": "8fd92e3956163815892f6adcf7e3aae91e70272b",
+      "file": "onnx/base/step_int8.onnx",
+      "sha256": "a431d78905787f474d050ef5f9ae2bdf87f77568a7478ab0f927ce2eb1fc38f4",
+      "destination": "runtime"
+    }
+  ]
+}

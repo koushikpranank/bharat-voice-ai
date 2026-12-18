@@ -60,6 +60,7 @@ export type Capabilities = {
     languages?: string[];
   };
   standard_tts?: {
+    progressive?: boolean;
     configured: boolean;
     languages: string[];
     label: string;
@@ -83,7 +84,30 @@ async function responseError(response: Response, fallback: string) {
     const value = await response.json();
     if (typeof value.detail === "string" && value.detail.trim())
       return value.detail;
-    if (Array.isArray(value.detail)) return JSON.stringify(value.detail);
+    if (Array.isArray(value.detail)) {
+      const messages = value.detail.flatMap((issue: unknown) => {
+        if (!issue || typeof issue !== "object") return [];
+        const { msg, loc } = issue as { msg?: unknown; loc?: unknown };
+        if (typeof msg !== "string" || !msg.trim()) return [];
+        const path = Array.isArray(loc) ? loc : [];
+        const field =
+          path[0] === "body" || path[0] === "query" || path[0] === "path"
+            ? path.slice(1)
+            : path;
+        const label =
+          field[0] === "pronunciations" && typeof field[1] === "number"
+            ? `Pronunciation rule ${field[1] + 1}`
+            : field
+                .filter(
+                  (part) =>
+                    typeof part === "string" || typeof part === "number",
+                )
+                .join(" · ");
+        const message = msg.replace(/^Value error,\s*/i, "");
+        return [label ? `${label}: ${message}` : message];
+      });
+      if (messages.length) return messages.join("\n");
+    }
   } catch {}
   return fallback;
 }
@@ -109,6 +133,7 @@ export class Api {
     if (!response.ok) {
       throw new Error(await responseError(response, "Request failed"));
     }
+    if (response.status === 204) return undefined as T;
     return response.json();
   }
   async blob(

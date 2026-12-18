@@ -1,0 +1,374 @@
+{
+  "date": "2026-11-23",
+  "hardware": {
+    "cpu": "Apple M4 Pro",
+    "logical_cpus": 12,
+    "ram_gb": 24
+  },
+  "scope": "Local TTS model and HTTP serving tests; no telephony or simultaneous STT/LLM call load test",
+  "cloud_tested": false,
+  "native_listener_approved": false,
+  "full_conversation_one_second_target_met": false,
+  "voice_profile": "srinivas-bilingual-v1",
+  "model_revision": "8fd92e3956163815892f6adcf7e3aae91e70272b",
+  "baseline": {
+    "threads": 4,
+    "audio_seconds": 63.48,
+    "median_wall_seconds": 4.603570916922763,
+    "median_cpu_seconds": 26.915442,
+    "peak_rss_mib": 3153.390625
+  },
+  "optimized_offline_paragraph": {
+    "arena": "0",
+    "cpu_seconds": 7.761767,
+    "wall_seconds": 7.703739832970314,
+    "peak_rss_mib": 1235.265625,
+    "resident_mib": 1178.578125,
+    "phrases": [
+      {
+        "seconds": 0.34082625003065914,
+        "audio_seconds": 2.96,
+        "chars": 33
+      },
+      {
+        "seconds": 0.3752474579960108,
+        "audio_seconds": 3.04,
+        "chars": 52
+      },
+      {
+        "seconds": 0.23333787498995662,
+        "audio_seconds": 1.92,
+        "chars": 11
+      },
+      {
+        "seconds": 0.3098310419591144,
+        "audio_seconds": 2.56,
+        "chars": 36
+      },
+      {
+        "seconds": 0.1874828329309821,
+        "audio_seconds": 1.52,
+        "chars": 16
+      },
+      {
+        "seconds": 0.6437889999942854,
+        "audio_seconds": 5.36,
+        "chars": 61
+      },
+      {
+        "seconds": 0.3306001670425758,
+        "audio_seconds": 2.72,
+        "chars": 39
+      },
+      {
+        "seconds": 0.6241772079374641,
+        "audio_seconds": 4.96,
+        "chars": 65
+      },
+      {
+        "seconds": 0.15143466694280505,
+        "audio_seconds": 1.2,
+        "chars": 8
+      },
+      {
+        "seconds": 0.18535445805173367,
+        "audio_seconds": 1.52,
+        "chars": 11
+      },
+      {
+        "seconds": 0.4344828750472516,
+        "audio_seconds": 3.6,
+        "chars": 61
+      },
+      {
+        "seconds": 0.23114237503614277,
+        "audio_seconds": 1.92,
+        "chars": 23
+      },
+      {
+        "seconds": 0.3192191250855103,
+        "audio_seconds": 2.8,
+        "chars": 34
+      },
+      {
+        "seconds": 0.5387431250419468,
+        "audio_seconds": 4.56,
+        "chars": 72
+      },
+      {
+        "seconds": 0.627615874982439,
+        "audio_seconds": 5.12,
+        "chars": 63
+      },
+      {
+        "seconds": 0.3356115829665214,
+        "audio_seconds": 2.72,
+        "chars": 31
+      },
+      {
+        "seconds": 0.6734325420111418,
+        "audio_seconds": 5.68,
+        "chars": 65
+      },
+      {
+        "seconds": 0.17516358301509172,
+        "audio_seconds": 1.44,
+        "chars": 11
+      },
+      {
+        "seconds": 0.7645719590364024,
+        "audio_seconds": 6.24,
+        "chars": 66
+      },
+      {
+        "seconds": 0.22097087500151247,
+        "audio_seconds": 1.76,
+        "chars": 17
+      }
+    ],
+    "first_audio_seconds": 0.34082625003065914,
+    "audio_seconds": 63.6
+  },
+  "optimized_http_paragraph": {
+    "peak_rss_mib": 1140.59375,
+    "scenario": {
+      "name": "paragraph",
+      "results": [
+        {
+          "first_audio_seconds": 0.36587262502871454,
+          "wall_seconds": 60.05524137499742,
+          "audio_seconds": 63.599999999999994,
+          "error": null
+        }
+      ],
+      "completed": 1,
+      "errors": {},
+      "first_audio_seconds": {
+        "p50": 0.36587262502871454,
+        "p95": 0.36587262502871454,
+        "max": 0.36587262502871454
+      }
+    }
+  },
+  "bursts": [
+    {
+      "name": "burst",
+      "requests": 1,
+      "cached_greeting": false,
+      "completed": 1,
+      "errors": {},
+      "first_audio_seconds": {
+        "p50": 0.36042062495835125,
+        "p95": 0.36042062495835125,
+        "max": 0.36042062495835125
+      }
+    },
+    {
+      "name": "burst",
+      "requests": 4,
+      "cached_greeting": false,
+      "completed": 2,
+      "errors": {
+        "queue_deadline": 2
+      },
+      "first_audio_seconds": {
+        "p50": 0.5125000835396349,
+        "p95": 0.6814813340315595,
+        "max": 0.6814813340315595
+      }
+    },
+    {
+      "name": "burst",
+      "requests": 20,
+      "cached_greeting": false,
+      "completed": 2,
+      "errors": {
+        "queue_deadline": 18
+      },
+      "first_audio_seconds": {
+        "p50": 0.5009672495652921,
+        "p95": 0.6635909160831943,
+        "max": 0.6635909160831943
+      }
+    },
+    {
+      "name": "burst",
+      "requests": 20,
+      "cached_greeting": true,
+      "completed": 20,
+      "errors": {},
+      "first_audio_seconds": {
+        "p50": 0.028487541421782225,
+        "p95": 0.0398322920082137,
+        "max": 0.04518366698175669
+      }
+    }
+  ],
+  "soak": {
+    "load": "20 staggered virtual callers, repeated 2.88-second bilingual response every 7.2 seconds per caller",
+    "wall_seconds": 607.1595532080391,
+    "cpu_seconds": 594.7654113279999,
+    "mean_occupied_cpu_cores": 0.9795866806104714,
+    "peak_rss_mib": 1035.015625,
+    "scenarios": [
+      {
+        "name": "staggered_calls",
+        "calls": 20,
+        "completed": 1664,
+        "errors": {
+          "queue_deadline": 3
+        },
+        "first_audio_seconds": {
+          "p50": 0.3606133960420266,
+          "p95": 0.6728843749733642,
+          "max": 0.9240596250165254
+        }
+      }
+    ]
+  },
+  "voice_reference_comparison": [
+    {
+      "id": "greeting",
+      "same_length": true,
+      "original_seconds": 1.28,
+      "optimized_seconds": 1.28,
+      "max_sample_difference": 0.0,
+      "rms_difference": 0.0
+    },
+    {
+      "id": "mixed-payment",
+      "same_length": true,
+      "original_seconds": 2.88,
+      "optimized_seconds": 2.88,
+      "max_sample_difference": 3.0517578125e-05,
+      "rms_difference": 7.060721185030485e-07
+    },
+    {
+      "id": "mixed-order",
+      "same_length": true,
+      "original_seconds": 2.72,
+      "optimized_seconds": 2.72,
+      "max_sample_difference": 3.0517578125e-05,
+      "rms_difference": 5.602364128284531e-07
+    },
+    {
+      "id": "happy",
+      "same_length": true,
+      "original_seconds": 3.84,
+      "optimized_seconds": 3.84,
+      "max_sample_difference": 3.0517578125e-05,
+      "rms_difference": 5.125845431199741e-07
+    },
+    {
+      "id": "gentle",
+      "same_length": true,
+      "original_seconds": 3.84,
+      "optimized_seconds": 3.84,
+      "max_sample_difference": 3.0517578125e-05,
+      "rms_difference": 5.506041232963807e-07
+    }
+  ],
+  "interrupts": [
+    {
+      "compute_release_seconds": 0.03915154200512916,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.03731283301021904,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.038096875068731606,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.040295125101692975,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.03816512506455183,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.03769995900802314,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.04097145807463676,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.03812841698527336,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.03753345797304064,
+      "audio_events": 0,
+      "cancelled": true
+    },
+    {
+      "compute_release_seconds": 0.0401052909437567,
+      "audio_events": 0,
+      "cancelled": true
+    }
+  ],
+  "runaway_phrase_guard": {
+    "budget_rejected": true,
+    "partial_audio_emitted": false,
+    "wall_seconds": 0.5438809999031946,
+    "rss_mib": 550.03125
+  },
+  "llm_integration": {
+    "http_status": 200,
+    "wall_seconds": 4.071629000012763
+  },
+  "stt_final_integration": {
+    "http_status": 200,
+    "wall_seconds": 3.763534624944441,
+    "quality_approved": false
+  },
+  "validation": {
+    "python_passed": 158,
+    "python_skipped": 1,
+    "browser_tests_passed": 35,
+    "python_lint": "passed",
+    "web_build": "passed",
+    "web_format": "passed"
+  },
+  "provenance_note": "The ten-minute twenty-caller process included the call-tracking fix. The additional 100-step runaway guard was validated offline against frozen references, then loaded into the final service. The browser-facing smoke and one-minute ten-caller check ran on that final service.",
+  "post_update_service_smoke": {
+    "http_status": 200,
+    "completed": true,
+    "first_audio_seconds": 0.5980802919948474,
+    "same_length_as_reference": true,
+    "max_sample_difference": 3.0517578125e-05,
+    "profile": "srinivas-bilingual-v1"
+  },
+  "post_update_ten_caller_check": {
+    "wall_seconds": 67.06321416702121,
+    "cpu_seconds": 28.928150640000002,
+    "mean_occupied_cpu_cores": 0.4313564597120908,
+    "peak_rss_mib": 659.625,
+    "scenarios": [
+      {
+        "name": "staggered_calls",
+        "calls": 10,
+        "completed": 84,
+        "errors": {},
+        "first_audio_seconds": {
+          "p50": 0.33640210394514725,
+          "p95": 0.3437606249935925,
+          "max": 0.36630541703198105
+        }
+      }
+    ]
+  }
+}

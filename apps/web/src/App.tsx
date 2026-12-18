@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Api, type Capabilities, type Language, type Voice } from "./api";
 import { VoiceStudio } from "./VoiceStudio";
-import { SpeechPlayground } from "./SpeechPlayground";
+import { ProfileStudio } from "./ProfileStudio";
 import { ConversationStudio } from "./ConversationStudio";
 import { WorkspaceSettings } from "./WorkspaceSettings";
 import { LanguageSelect, VoiceSelect } from "./StudioFields";
@@ -18,8 +18,8 @@ import { ModelLab } from "./ModelLab";
 
 type Page = "voices" | "playground" | "conversation" | "settings" | "research";
 const navigation = [
-  { id: "voices", label: "Voices", icon: AudioLines },
-  { id: "playground", label: "Playground", icon: Volume2 },
+  { id: "playground", label: "Voice Studio", icon: Volume2 },
+  { id: "voices", label: "Voice enrollment", icon: AudioLines },
   { id: "conversation", label: "Assistant", icon: Headphones },
   { id: "settings", label: "Settings", icon: Settings2 },
   { id: "research", label: "Model lab", icon: FlaskConical },
@@ -42,8 +42,8 @@ const pageCopy: Record<Page, { title: string; description: string }> = {
     description: "Add a recording. Save your voice. Try it out.",
   },
   playground: {
-    title: "Speech playground",
-    description: "Turn your words into speech with a saved voice.",
+    title: "Voice Studio",
+    description: "Choose a voice. Fine-tune its delivery. Save your profile.",
   },
   conversation: {
     title: "Assistant",
@@ -56,8 +56,9 @@ const pageCopy: Record<Page, { title: string; description: string }> = {
 };
 
 export default function App() {
-  const [page, setPage] = useState<Page>("voices"),
+  const [page, setPage] = useState<Page>("playground"),
     [role, setRole] = useState("");
+  const [advancedNavigation, setAdvancedNavigation] = useState(false);
   const [ready, setReady] = useState(false),
     [opening, setOpening] = useState(true);
   const [voices, setVoices] = useState<Voice[]>([]),
@@ -168,7 +169,7 @@ export default function App() {
           className="brand"
           onClick={(event) => {
             event.preventDefault();
-            go("voices");
+            go("playground");
           }}
         >
           <span className="brand-icon">
@@ -179,17 +180,29 @@ export default function App() {
           </span>
         </a>
         <nav aria-label="Main navigation">
-          {navigation.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              className={page === id ? "selected" : ""}
-              aria-current={page === id ? "page" : undefined}
-              onClick={() => go(id)}
-            >
-              <Icon size={19} aria-hidden="true" />
-              {label}
-            </button>
-          ))}
+          {navigation
+            .filter(
+              (item) =>
+                advancedNavigation || !["voices", "research"].includes(item.id),
+            )
+            .map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                className={page === id ? "selected" : ""}
+                aria-current={page === id ? "page" : undefined}
+                onClick={() => go(id)}
+              >
+                <Icon size={19} aria-hidden="true" />
+                {label}
+              </button>
+            ))}
+          <button
+            aria-expanded={advancedNavigation}
+            onClick={() => setAdvancedNavigation(!advancedNavigation)}
+          >
+            <Settings2 size={19} aria-hidden="true" />
+            Advanced
+          </button>
         </nav>
         <div className="sidebar-footer">
           <span className="workspace-marker">B</span>
@@ -264,29 +277,31 @@ export default function App() {
             </section>
           ) : (
             <>
-              {page !== "settings" && page !== "research" && (
-                <div className="studio-toolbar">
-                  <VoiceSelect
-                    voices={voices}
-                    value={voiceId}
-                    onChange={setVoiceId}
-                  />
-                  <LanguageSelect
-                    languages={languages}
-                    value={language}
-                    onChange={setLanguage}
-                  />
-                  {page === "voices" && (
-                    <button
-                      className="text-button refresh-button"
-                      disabled={busy}
-                      onClick={() => void run(refresh)}
-                    >
-                      Refresh
-                    </button>
-                  )}
-                </div>
-              )}
+              {page !== "settings" &&
+                page !== "research" &&
+                page !== "playground" && (
+                  <div className="studio-toolbar">
+                    <VoiceSelect
+                      voices={voices}
+                      value={voiceId}
+                      onChange={setVoiceId}
+                    />
+                    <LanguageSelect
+                      languages={languages}
+                      value={language}
+                      onChange={setLanguage}
+                    />
+                    {page === "voices" && (
+                      <button
+                        className="text-button refresh-button"
+                        disabled={busy}
+                        onClick={() => void run(refresh)}
+                      >
+                        Refresh
+                      </button>
+                    )}
+                  </div>
+                )}
               {page === "voices" && (
                 <VoiceStudio
                   key={`${voiceId}:${language}`}
@@ -303,7 +318,7 @@ export default function App() {
                 />
               )}
               {page === "playground" && (
-                <SpeechPlayground
+                <ProfileStudio
                   key={`${voiceId}:${language}`}
                   api={api}
                   voice={selected}

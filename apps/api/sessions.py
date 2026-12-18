@@ -130,6 +130,7 @@ def capabilities(request: Request, p=Depends(authenticate)):
                     "experimental_cross_language": settings.enable_experimental_cross_language and settings.tts_worker_backend == "maya2_native",
                     "audio_streaming": False}, "analysis": settings.analysis_backend,
             "standard_tts": {"configured": bool(standard and standard.configured), "backend": "piper",
+                             "progressive": bool(settings.realtime_tts_url),
                              "voices": getattr(standard,"options",[]), "default_voice": getattr(standard,"default_voice",None),
                              "languages": ["te-IN"], "label": getattr(standard, "label", "Standard Telugu voice"),
                              "delivery_profiles": ["calm", "natural", "warm", "empathetic", "happy", "excited", "sad", "angry"], "default_delivery": "calm",
@@ -191,18 +192,26 @@ def create_session(body: SessionCreate, request: Request, p=Depends(authenticate
 async def text_preview(body: TextTurn, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator", "enroller")
     timings = {}
+    isolated = bool(body.spoken_reply and request.app.state.settings.realtime_tts_url)
     with timed("sentiment", timings):
         mood = await choose_mood(getattr(request.app.state.providers, "sentiment", None),
-                                  body.text, body.language_code, body.mood, context="reply" if body.spoken_reply else None)
+                                  body.text, body.language_code, "calm" if isolated and body.mood == "auto" else body.mood,
+                                  context="reply" if body.spoken_reply else None)
     tone_options = {"delivery_intent":mood["selected_mood"]} if body.mood != "off" else {}
     if body.spoken_reply:
         tone_options["spoken_reply"] = True
+    if isolated:
+        tone_options["structured_delivery"] = True
     with timed("llm", timings):
         try:
             reply = await asyncio.wait_for(request.app.state.providers.llm.respond(
                 body.text, body.language_code, [], p.tenant_id, **tone_options), request.app.state.settings.model_timeout_seconds)
         except TimeoutError:
             raise HTTPException(504, "LLM timed out") from None
+    if isinstance(reply, dict):
+        delivery = reply.get("delivery", "calm") if body.mood == "auto" else mood["selected_mood"]
+        mood = {**mood, "selected_mood": delivery, "status": "reply_metadata" if body.mood == "auto" else mood["status"]}
+        reply = reply["reply"]
     return {"reply": reply, "language_code": body.language_code, "timings_ms": timings,
             "synthetic_voice_generated": False, "input_sentiment": mood}
 

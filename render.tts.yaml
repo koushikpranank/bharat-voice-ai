@@ -1,0 +1,19 @@
+# Ready for a later pilot; service creation is a separate user decision.
+services:
+  - type: web
+    name: bharat-cpu-tts
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.realtime-tts
+    plan: standard
+    numInstances: 1
+    healthCheckPath: /healthz
+    maxShutdownDelaySeconds: 60
+    envVars:
+      - key: REALTIME_TTS_KEY
+        generateValue: true
+      - key: TTS_MAX_PENDING
+        value: "32"
+      - key: TTS_MAX_WAIT_SECONDS
+        value: "0.5"
+      - key: TTS_MAX_CALLS
+        value: "64"

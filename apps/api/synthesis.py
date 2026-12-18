@@ -95,6 +95,23 @@ async def synthesize(body: SynthesisRequest, request: Request, p=Depends(authent
 @router.post("/tts/standard")
 async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depends(authenticate)):
     require_role(p, "admin", "operator")
+    if body.profile_id:
+        from services.speech_platform.synthesis import synthesize_profile
+        return await synthesize_profile(body, request, p)
+    if body.overrides or body.stream or body.phone_preview:
+        raise HTTPException(422, "Categorized overrides and streaming require profile_id")
+    seed = body.seed
+    if body.preset_id:
+        from services.standard_voice.saved_presets import current_speaker_hash, load_preset
+        try:
+            saved = load_preset(request.app.state.settings, p.tenant_id, body.preset_id)
+        except (FileNotFoundError, ValueError):
+            raise HTTPException(404, "Saved voice is unavailable") from None
+        if current_speaker_hash(request.app.state.settings) != saved.speaker_sha256:
+            raise HTTPException(409, "The saved speaker is not loaded; its original preview is still available")
+        seed = saved.parameters.seed
+        body = body.model_copy(update=saved.parameters.model_dump(exclude={"seed"}))
+        body.tuning = saved.parameters.tuning
     provider = getattr(request.app.state.providers, "standard_tts", None)
     if provider is None:
         raise HTTPException(503, "Standard Telugu voice is not installed")
@@ -110,6 +127,10 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
     selected = next((option for option in getattr(provider,"options",[]) if option["id"] == selected_voice),None)
     pace = body.pace if body.pace is not None else (selected["default_pace"] if selected else 1.4)
     options = {"pace": pace, "tone": body.tone}
+    if seed is not None:
+        options["seed"] = seed
+    if body.reading_mode == "promotional":
+        options["phrase_mode"] = "reading"
     if body.pronunciations:
         options["pronunciations"] = body.pronunciations
     if body.voice:
@@ -135,6 +156,13 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
     words = count_words(script)
     if tuning:
         speech = await run_in_threadpool(tune_audio, speech, tuning, words)
+        if body.reading_mode == "promotional":
+            from services.realtime_tts.engine import Audio
+            from services.realtime_tts.transitions import boundary_audio
+            from services.speech_types import Speech
+            smoothed, _ = await run_in_threadpool(boundary_audio, Audio(speech.audio, 0), None,
+                                                  gap=0, smooth_edges=True)
+            speech = Speech(smoothed.wav, speech.sample_rate, speech.model_version)
     duration = sf.info(io.BytesIO(speech.audio)).duration
     return Response(speech.audio, media_type="audio/wav", headers={
         "X-Voice-Mode": "standard", "X-Model-Version": speech.model_version,
@@ -143,6 +171,7 @@ async def standard_speech(body: StandardSpeechRequest, request: Request, p=Depen
         "X-Sentence-Delivery": ", ".join(deliveries),
         "X-Speech-Pace": str(pace), "X-Speech-Tone": body.tone,
         "X-Standard-Voice": selected_voice or "standard",
+        "X-Synthesis-Seed": str(seed) if seed is not None else "frozen",
         "X-Audio-Duration-Seconds": f"{duration:.3f}",
         "X-Audio-WPM": str(round(words * 60 / duration)) if duration else "",
         "X-Filler-Count": str(filler_count),

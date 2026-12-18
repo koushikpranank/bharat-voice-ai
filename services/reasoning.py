@@ -25,7 +25,13 @@ class OllamaLLM:
     def __init__(self, settings):
         self.settings = settings
 
-    async def respond(self, text, language, history, tenant_id, *, delivery_intent=None, spoken_reply=False):
+    async def stream_spoken(self, text, language, tenant_id, *, delivery="auto"):
+        from services.spoken_reply import stream_reply
+        async for event in stream_reply(self.settings, text, language, tenant_id, delivery):
+            yield event
+
+    async def respond(self, text, language, history, tenant_id, *, delivery_intent=None, spoken_reply=False,
+                      structured_delivery=False):
         if not self.settings.ollama_model:
             raise HTTPException(503, "LLM unavailable: configure a locally installed Ollama model")
         system = (f"You are a disclosed synthetic voice assistant. Reply in {LANGUAGES[language]['name']} "
@@ -51,6 +57,11 @@ class OllamaLLM:
                 "calm": "Use a calm, clear, measured tone."}.get(delivery_intent)
         if tone:
             system += " Delivery guidance: "+tone+" Do not claim to know the user's feelings or mental state."
+        if structured_delivery:
+            system += (' Return a JSON object with "reply" (the spoken words only) and "delivery" '
+                       '(calm, warm, empathetic, happy, excited, sad or angry). Choose subtle expression '
+                       'appropriate to your own reply. Prefer calm when uncertain. Keep English words '
+                       'in English letters and Telugu words in Telugu script. Never transliterate English.')
         messages = [{"role": "system", "content": system}, *history[-12:], {"role": "user", "content": text}]
         try:
             async with httpx.AsyncClient(timeout=self.settings.model_timeout_seconds) as client:
@@ -64,9 +75,12 @@ class OllamaLLM:
                 for _ in range(3):
                     result = await client.post(self.settings.ollama_url.rstrip("/") + "/api/chat", json={
                         "model": self.settings.ollama_model, "messages": messages, "stream": False, "think": False,
+                        **({"format": {"type": "object", "properties": {
+                            "reply": {"type": "string"}, "delivery": {"type": "string"}},
+                            "required": ["reply", "delivery"]}} if structured_delivery else {}),
                         **({"keep_alive": "30m"} if spoken_reply else {}),
                         "tools": [SEARCH_TOOL], "options": {**({"num_gpu": 0} if getattr(self.settings, "ollama_cpu_only", False) else {}),
-                                "temperature": .2, "num_predict": 64 if spoken_reply else 256,
+                                "temperature": .2, "num_predict": 192 if structured_delivery else 64 if spoken_reply else 256,
                                                                "num_ctx": getattr(self.settings, "ollama_context_tokens", 4096)}})
                     result.raise_for_status()
                     message = result.json()["message"]
@@ -75,6 +89,18 @@ class OllamaLLM:
                         content = message.get("content", "").strip()
                         if not content:
                             raise HTTPException(502, "LLM returned an empty response")
+                        if structured_delivery:
+                            try:
+                                value = json.loads(content)
+                                reply = value["reply"]
+                                if not isinstance(reply, str) or not reply.strip():
+                                    raise ValueError("Empty reply")
+                                delivery = value.get("delivery", "calm")
+                                if not isinstance(delivery, str) or delivery not in {"calm", "warm", "empathetic", "happy", "excited", "sad", "angry"}:
+                                    delivery = "calm"
+                                return {"reply": reply.strip()[:1200], "delivery": delivery}
+                            except (ValueError, KeyError, TypeError):
+                                raise HTTPException(502, "LLM returned invalid spoken reply metadata") from None
                         return content[:1200]
                     messages.append(message)
                     for call in calls[:3]:

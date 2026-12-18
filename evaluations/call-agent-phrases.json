@@ -1,0 +1,7 @@
+[
+  {"id":"greeting","text":"సరే, చెప్పండి.","delivery":"calm"},
+  {"id":"mixed-payment","text":"మీ payment receipt చూసి వెంటనే తెలియజేస్తాను.","delivery":"calm"},
+  {"id":"mixed-order","text":"దయచేసి మీ order number చెప్పగలరా?","delivery":"calm"},
+  {"id":"happy","text":"Finally మనం గెలిచాం! ఇది చాలా మంచి వార్త.","delivery":"happy"},
+  {"id":"gentle","text":"మీకు జరిగిన ఇబ్బందికి చింతిస్తున్నాను. నేను సహాయం చేస్తాను.","delivery":"empathetic"}
+]

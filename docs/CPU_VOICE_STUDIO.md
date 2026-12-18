@@ -41,6 +41,14 @@ Start the studio and project-specific Ollama store.
 .venv/bin/python -m scripts.run_local --with-ollama --without-clone
 ```
 
+If another application uses API port 8000, choose a free API port without stopping it:
+
+```sh
+.venv/bin/python -m scripts.run_local --with-ollama --without-clone --api-port 8200
+```
+
+The studio remains at `http://127.0.0.1:5173`. The launcher passes the selected API port to its private Vite proxy through `STUDIO_API_PORT`; workspace credentials stay server-side. This changes only the current launch and does not rewrite `.env`.
+
 Keep the launcher running. Open `http://127.0.0.1:5173`. Logs are under `.local/logs`. Ctrl+C stops the child processes started by this launch. An existing service on either app port causes startup to exit with an ownership-preserving message.
 
 For the local ASR and LLM baseline, run these in another terminal while Ollama is serving, then restart the launcher.

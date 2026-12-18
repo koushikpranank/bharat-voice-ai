@@ -1,6 +1,8 @@
 # Bharat Voice AI
 
-**Current experience:** a simplified internal team studio. See [the internal workflow](docs/INTERNAL_WORKFLOW.md): one speaker-authorization confirmation, save-and-check recording, then try the voice. Independent reviewer approval and the ten-trial activation quota are not required in internal mode.
+**Current experience:** Voice Studio with cached profile samples, categorized controls, saved custom voices, external synthesis APIs and reviewed post-call learning. [Speech platform setup, API examples and CPU measurements](docs/SPEECH_PLATFORM.md). The local workspace opens with **Bhavana at 1.05×** and **Promotion Reference at 1.00×** pinned beneath it. Both have saved 8 kHz demos. The original Natural Flow promotional preset remains available.
+
+Enrollment is under Advanced. See [the internal workflow](docs/INTERNAL_WORKFLOW.md): one speaker-authorization confirmation, save-and-check recording, then try the voice. Independent reviewer approval and the ten-trial activation quota are not required in internal mode.
 
 Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, Telugu, Tamil, Kannada, and Malayalam**.
 
@@ -8,7 +10,9 @@ Consent-first, self-hosted voice enrollment and conversational AI for **Hindi, T
 
 ## Local CPU voice studio
 
-The Mac studio supports CPU-only recognition and reasoning, stock Telugu Piper voices, contextual delivery, optional bilingual Telugu/English preview voices, and Playground tuning sliders. See [CPU setup, voice selection, API options, measurements, and limitations](docs/CPU_VOICE_STUDIO.md). Bilingual pronunciation and human naturalness remain under evaluation.
+The Mac studio supports CPU-only recognition and reasoning, stock Telugu Piper voices, contextual delivery, optional bilingual Telugu/English preview voices, and Playground tuning sliders. See [CPU setup, voice selection, API options, measurements, and limitations](docs/CPU_VOICE_STUDIO.md). Bilingual pronunciation and human naturalness remain under evaluation. [Bhavana is also available as a female counterpart to Srinivas](docs/FEMALE_BILINGUAL_VOICE.md), sharing the same optimized CPU model and tuning pipeline.
+
+The local launcher now isolates the frozen Srinivas bilingual TTS model and Whisper STT in separate processes, with Ollama remaining separate. The assistant can play phrases progressively and cancel interrupted turns. See [the isolated CPU TTS runbook and benchmark results](docs/ISOLATED_CPU_TTS.md). Twenty-call production capacity remains a measured release gate. The [next optimization pass](docs/STREAMING_CALL_OPTIMIZATION.md) adds LLM-clause streaming, measured STT profiles, style-aware generic caching and an opt-in extra-core TTS pool.
 
 ## Build navigation
 
@@ -32,7 +36,9 @@ The Mac studio supports CPU-only recognition and reasoning, stock Telugu Piper v
 
 ## Open the prepared project
 
-The local studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and the API docs at [127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). The local workspace opens automatically; no browser credential or connection step is required. Full fresh-machine setup is in the runbook. Standard Telugu delivery now defaults to a brisk, warmer tone; the greeting is about two seconds. The CPU launcher can run Piper speech and optional bilingual previews. The separately configured reference-voice worker remains experimental because generated-word accuracy and speaker likeness have not passed review. Local ASR/LLM remain development candidates.
+The prepared studio runs at [127.0.0.1:5173](http://127.0.0.1:5173) and this workspace's API docs at [127.0.0.1:8200/docs](http://127.0.0.1:8200/docs). Launch with `scripts.run_local --with-ollama --without-clone --api-port 8200` to leave the separate Voiceagent service on port 8000 untouched. The local workspace opens automatically; no browser credential or connection step is required. Full fresh-machine setup is in the runbook. Piper, Hima, STT and background learning run separately. The reference promotional voice uses its approved saved neutral settings. Local ASR/LLM remain development candidates.
 
 
 The React studio and Python API are implemented in incremental phase commits. See the phase ledger for the exact evidence and remaining gates; do not treat a commit as a model-quality approval.
+
+Reference-based promotional voice setup: [local build and verification](docs/REFERENCE_PROMOTIONAL_VOICE.md).

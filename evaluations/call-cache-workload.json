@@ -1,0 +1,145 @@
+{
+  "scope": "Illustrative twenty-turn, five-conversation mix with calm/warm/empathetic delivery, exact generic prompts, near misses and variable content; not measured production traffic.",
+  "turns": [
+    {
+      "id": "mixed-01",
+      "text": "సరే, చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-0",
+      "turn_id": 1
+    },
+    {
+      "id": "mixed-02",
+      "text": "దయచేసి మీ order number చెప్పగలరా?",
+      "delivery": "calm",
+      "call_id": "example-1",
+      "turn_id": 1
+    },
+    {
+      "id": "mixed-03",
+      "text": "మీకు ఎలా సహాయం చేయగలను?",
+      "delivery": "warm",
+      "call_id": "example-2",
+      "turn_id": 1
+    },
+    {
+      "id": "mixed-04",
+      "text": "సరే, చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-3",
+      "turn_id": 1
+    },
+    {
+      "id": "mixed-05",
+      "text": "దయచేసి మీ order number చెప్పగలరా?",
+      "delivery": "calm",
+      "call_id": "example-4",
+      "turn_id": 1
+    },
+    {
+      "id": "mixed-06",
+      "text": "మీకు ఎలా సహాయం చేయగలను?",
+      "delivery": "warm",
+      "call_id": "example-0",
+      "turn_id": 2
+    },
+    {
+      "id": "mixed-07",
+      "text": "సరే, చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-1",
+      "turn_id": 2
+    },
+    {
+      "id": "mixed-08",
+      "text": "దయచేసి మీ order number చెప్పగలరా?",
+      "delivery": "calm",
+      "call_id": "example-2",
+      "turn_id": 2
+    },
+    {
+      "id": "mixed-09",
+      "text": "సరే, చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-3",
+      "turn_id": 2
+    },
+    {
+      "id": "mixed-10",
+      "text": "సరే చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-4",
+      "turn_id": 2
+    },
+    {
+      "id": "mixed-11",
+      "text": "దయచేసి మీ order ID చెప్పగలరా?",
+      "delivery": "calm",
+      "call_id": "example-0",
+      "turn_id": 3
+    },
+    {
+      "id": "mixed-12",
+      "text": "మీ payment receipt చూసి వెంటనే తెలియజేస్తాను.",
+      "delivery": "calm",
+      "call_id": "example-1",
+      "turn_id": 3
+    },
+    {
+      "id": "mixed-13",
+      "text": "రవి గారు, మీ order AB-123 వివరాలు చెప్పండి.",
+      "delivery": "empathetic",
+      "call_id": "example-2",
+      "turn_id": 3
+    },
+    {
+      "id": "mixed-14",
+      "text": "సీత గారు, మీ order AB-124 వివరాలు చెప్పండి.",
+      "delivery": "calm",
+      "call_id": "example-3",
+      "turn_id": 3
+    },
+    {
+      "id": "mixed-15",
+      "text": "మీరు ₹250 మొత్తం గురించి అడుగుతున్నారా?",
+      "delivery": "empathetic",
+      "call_id": "example-4",
+      "turn_id": 3
+    },
+    {
+      "id": "mixed-16",
+      "text": "మీరు ₹750 మొత్తం గురించి అడుగుతున్నారా?",
+      "delivery": "calm",
+      "call_id": "example-0",
+      "turn_id": 4
+    },
+    {
+      "id": "mixed-17",
+      "text": "Please repeat the last four digits.",
+      "delivery": "calm",
+      "call_id": "example-1",
+      "turn_id": 4
+    },
+    {
+      "id": "mixed-18",
+      "text": "దయచేసి మరొకసారి స్పష్టంగా చెప్పండి.",
+      "delivery": "calm",
+      "call_id": "example-2",
+      "turn_id": 4
+    },
+    {
+      "id": "mixed-19",
+      "text": "మీ phone number చివరి రెండు అంకెలు చెప్పండి.",
+      "delivery": "warm",
+      "call_id": "example-3",
+      "turn_id": 4
+    },
+    {
+      "id": "mixed-20",
+      "text": "మీ email address చెప్పగలరా?",
+      "delivery": "calm",
+      "call_id": "example-4",
+      "turn_id": 4
+    }
+  ]
+}

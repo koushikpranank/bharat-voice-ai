@@ -1,0 +1,430 @@
+{
+  "assessment_date": "2026-11-23",
+  "hardware": "Apple M4 Pro; 12 logical CPUs; 24 GB RAM",
+  "cloud_tested": false,
+  "real_caller_accuracy_approved": false,
+  "voice_profile": "srinivas-bilingual-v1",
+  "stt": {
+    "scope": "Five synthetic reference clips; punctuation/case-normalized Unicode CER/WER; no transliteration to hide script errors",
+    "selected_profile": "balanced (complete_turn)",
+    "turbo_profiles": [
+      {
+        "profile": "current",
+        "cases": 5,
+        "median_seconds": 2.6075855829985812,
+        "mean_cpu_seconds": 10.030653800000001,
+        "cer": 0.3641304347826087,
+        "wer": 0.8888888888888888,
+        "english_word_recall": 0.2,
+        "counts": {
+          "character_errors": 67,
+          "reference_characters": 184,
+          "word_errors": 24,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 1
+        }
+      },
+      {
+        "profile": "complete_turn",
+        "cases": 5,
+        "median_seconds": 2.3966221660375595,
+        "mean_cpu_seconds": 9.7195722,
+        "cer": 0.30978260869565216,
+        "wer": 0.9259259259259259,
+        "english_word_recall": 0.6,
+        "counts": {
+          "character_errors": 57,
+          "reference_characters": 184,
+          "word_errors": 25,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 3
+        }
+      },
+      {
+        "profile": "accuracy",
+        "cases": 5,
+        "median_seconds": 3.482968542026356,
+        "mean_cpu_seconds": 11.196195000000003,
+        "cer": 0.28804347826086957,
+        "wer": 0.8888888888888888,
+        "english_word_recall": 0.6,
+        "counts": {
+          "character_errors": 53,
+          "reference_characters": 184,
+          "word_errors": 24,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 3
+        }
+      }
+    ],
+    "rejected_small_candidate": [
+      {
+        "model": "small_candidate",
+        "profile": "current",
+        "median_seconds": 0.9648114580195397,
+        "mean_cpu_seconds": 2.5151186,
+        "cer": 0.8260869565217391,
+        "wer": 1.0,
+        "english_word_recall": 0.0,
+        "counts": {
+          "character_errors": 152,
+          "reference_characters": 184,
+          "word_errors": 27,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 0
+        }
+      },
+      {
+        "model": "small_candidate",
+        "profile": "complete_turn",
+        "median_seconds": 0.970570957986638,
+        "mean_cpu_seconds": 2.8914058000000007,
+        "cer": 1.7880434782608696,
+        "wer": 2.7777777777777777,
+        "english_word_recall": 0.0,
+        "counts": {
+          "character_errors": 329,
+          "reference_characters": 184,
+          "word_errors": 75,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 0
+        }
+      },
+      {
+        "model": "small_candidate",
+        "profile": "accuracy",
+        "median_seconds": 2.362224332988262,
+        "mean_cpu_seconds": 4.2763062000000005,
+        "cer": 0.9184782608695652,
+        "wer": 1.2222222222222223,
+        "english_word_recall": 0.0,
+        "counts": {
+          "character_errors": 169,
+          "reference_characters": 184,
+          "word_errors": 33,
+          "reference_words": 27,
+          "english_words": 5,
+          "english_words_retained": 0
+        }
+      }
+    ],
+    "candidate_revision": {
+      "repository": "Systran/faster-whisper-small",
+      "revision": "536b0662742c02347bc0e980a01041f333bce120"
+    }
+  },
+  "controlled_clause_overlap": {
+    "scope": "Same model, prompt and TTS pipeline; per-prompt warmup excluded; three prompts per mode",
+    "rows": [
+      {
+        "mode": "buffered",
+        "prompt": "నమస్కారం, నాకు సహాయం చేస్తారా?",
+        "completed": true,
+        "first_audio_seconds": 0.7360909160925075,
+        "cached_events": 2,
+        "reply": "నమస్కారం! మీకు ఎలా సహాయం చేయగలను?",
+        "pipeline_timings_ms": {
+          "first_clause": 731.48879094515,
+          "first_audio": 736.0612499760464,
+          "llm_complete": 731.4760000444949,
+          "total": 738.8298750156537
+        },
+        "llm_metrics": {
+          "load_duration": 541792,
+          "prompt_eval_duration": 13120000,
+          "eval_duration": 691618000,
+          "prompt_eval_count": 544,
+          "eval_count": 59
+        }
+      },
+      {
+        "mode": "streamed",
+        "prompt": "నమస్కారం, నాకు సహాయం చేస్తారా?",
+        "completed": true,
+        "first_audio_seconds": 0.2892699169460684,
+        "cached_events": 2,
+        "reply": "నమస్కారం! మీకు ఎలా సహాయం చేయగలను?",
+        "pipeline_timings_ms": {
+          "first_clause": 283.2893750164658,
+          "first_audio": 289.2432500375435,
+          "llm_complete": 690.9398749703541,
+          "total": 691.4600420277566
+        },
+        "llm_metrics": {
+          "load_duration": 573291,
+          "prompt_eval_duration": 11106000,
+          "eval_duration": 655037000,
+          "prompt_eval_count": 544,
+          "eval_count": 59
+        }
+      },
+      {
+        "mode": "buffered",
+        "prompt": "నా order గురించి సమాచారం కావాలి.",
+        "completed": true,
+        "first_audio_seconds": 1.3692186250118539,
+        "cached_events": 0,
+        "reply": "నాకు live order వివరాలు అందుబాటులో లేవు. మీ ప్రశ్నను వివరించగలరా?",
+        "pipeline_timings_ms": {
+          "first_clause": 1046.1374579463154,
+          "first_audio": 1369.1915000090376,
+          "llm_complete": 1046.1266249185428,
+          "total": 1604.306292021647
+        },
+        "llm_metrics": {
+          "load_duration": 473875,
+          "prompt_eval_duration": 11248000,
+          "eval_duration": 1010302000,
+          "prompt_eval_count": 539,
+          "eval_count": 90
+        }
+      },
+      {
+        "mode": "streamed",
+        "prompt": "నా order గురించి సమాచారం కావాలి.",
+        "completed": true,
+        "first_audio_seconds": 1.2778706250246614,
+        "cached_events": 0,
+        "reply": "నాకు live order వివరాలు అందుబాటులో లేవు. మీ ప్రశ్నను వివరించగలరా?",
+        "pipeline_timings_ms": {
+          "first_clause": 622.6502499775961,
+          "first_audio": 1277.8353329049423,
+          "llm_complete": 1308.3767909556627,
+          "total": 1539.6080409409478
+        },
+        "llm_metrics": {
+          "load_duration": 573375,
+          "prompt_eval_duration": 11261000,
+          "eval_duration": 1271973000,
+          "prompt_eval_count": 539,
+          "eval_count": 90
+        }
+      },
+      {
+        "mode": "buffered",
+        "prompt": "Please explain how you can help me.",
+        "completed": true,
+        "first_audio_seconds": 0.7822521249763668,
+        "cached_events": 0,
+        "reply": "I can help you with any questions or requests you have. Please let me know how I can assist you.",
+        "pipeline_timings_ms": {
+          "first_clause": 386.8771659908816,
+          "first_audio": 782.2127910330892,
+          "llm_complete": 386.8657910497859,
+          "total": 1477.3983330233023
+        },
+        "llm_metrics": {
+          "load_duration": 610917,
+          "prompt_eval_duration": 10966000,
+          "eval_duration": 351489000,
+          "prompt_eval_count": 498,
+          "eval_count": 33
+        }
+      },
+      {
+        "mode": "streamed",
+        "prompt": "Please explain how you can help me.",
+        "completed": true,
+        "first_audio_seconds": 0.6597395839635283,
+        "cached_events": 0,
+        "reply": "I can help you with any questions or requests you have. Please let me know how I can assist you.",
+        "pipeline_timings_ms": {
+          "first_clause": 256.39754196163267,
+          "first_audio": 659.7065420355648,
+          "llm_complete": 402.7354170102626,
+          "total": 1467.9699999978766
+        },
+        "llm_metrics": {
+          "load_duration": 520084,
+          "prompt_eval_duration": 11070000,
+          "eval_duration": 364463000,
+          "prompt_eval_count": 498,
+          "eval_count": 33
+        }
+      }
+    ],
+    "summary": {
+      "buffered": {
+        "completed": 3,
+        "median_first_audio_seconds": 0.7822521249763668
+      },
+      "streamed": {
+        "completed": 3,
+        "median_first_audio_seconds": 0.6597395839635283
+      }
+    }
+  },
+  "pool_comparison": {
+    "one_worker": {
+      "worker_count": 1,
+      "wall_seconds": 67.051789249992,
+      "cpu_seconds": 58.759471616,
+      "mean_occupied_cpu_cores": 0.8763296591075981,
+      "peak_sum_rss_mib": 690.8125,
+      "scenarios": [
+        {
+          "name": "staggered_calls",
+          "calls": 20,
+          "completed": 167,
+          "errors": {},
+          "first_audio_seconds": {
+            "p50": 0.34966287505812943,
+            "p95": 0.3601695839315653,
+            "max": 0.379814583924599
+          }
+        }
+      ]
+    },
+    "two_workers": {
+      "worker_count": 2,
+      "wall_seconds": 66.98903987498488,
+      "cpu_seconds": 57.339456639999995,
+      "mean_occupied_cpu_cores": 0.8559528058172954,
+      "peak_sum_rss_mib": 1463.09375,
+      "scenarios": [
+        {
+          "name": "staggered_calls",
+          "calls": 20,
+          "completed": 167,
+          "errors": {},
+          "first_audio_seconds": {
+            "p50": 0.3403630000539124,
+            "p95": 0.34942962508648634,
+            "max": 0.39885670808143914
+          }
+        }
+      ]
+    },
+    "two_worker_bursts": {
+      "worker_count": 2,
+      "wall_seconds": 1.8400648749666288,
+      "cpu_seconds": 3.2397345279999996,
+      "mean_occupied_cpu_cores": 1.7606632092570949,
+      "peak_sum_rss_mib": 1862.28125,
+      "scenarios": [
+        {
+          "name": "burst",
+          "requests": 1,
+          "cached_greeting": false,
+          "completed": 1,
+          "errors": {},
+          "first_audio_seconds": {
+            "p50": 0.33977770805358887,
+            "p95": 0.33977770805358887,
+            "max": 0.33977770805358887
+          }
+        },
+        {
+          "name": "burst",
+          "requests": 4,
+          "cached_greeting": false,
+          "completed": 4,
+          "errors": {},
+          "first_audio_seconds": {
+            "p50": 0.5309772499604151,
+            "p95": 0.7238072499167174,
+            "max": 0.7238072499167174
+          }
+        },
+        {
+          "name": "burst",
+          "requests": 20,
+          "cached_greeting": false,
+          "completed": 4,
+          "errors": {
+            "queue_deadline": 16
+          },
+          "first_audio_seconds": {
+            "p50": 0.5284940834972076,
+            "p95": 0.7160635829204693,
+            "max": 0.7160635829204693
+          }
+        },
+        {
+          "name": "burst",
+          "requests": 20,
+          "cached_greeting": true,
+          "completed": 20,
+          "errors": {},
+          "first_audio_seconds": {
+            "p50": 0.031223396013956517,
+            "p95": 0.03703312494326383,
+            "max": 0.04018954199273139
+          }
+        }
+      ]
+    }
+  },
+  "cache_workload": {
+    "scope": "Illustrative twenty turns across five conversations, mixed styles and variable content; not production telemetry",
+    "lookups": 20,
+    "hits": 9,
+    "hit_rate": 0.45,
+    "counter_delta": {
+      "completed_turns": 20,
+      "cache_hits": 9,
+      "cache_lookups_warm": 8,
+      "cache_bytes_served": 829836,
+      "cache_hits_calm": 3,
+      "cache_hits_warm": 6,
+      "cache_lookups": 20,
+      "cache_lookups_empathetic": 2,
+      "cache_misses": 11,
+      "cache_audio_ms": 17280,
+      "cache_absent": 11,
+      "generated": 11,
+      "cache_lookups_calm": 10
+    },
+    "cpu_seconds": 4.018837759999997,
+    "peak_sum_rss_mib": 1866.78125
+  },
+  "validation": {
+    "python_passed": 174,
+    "python_skipped": 1,
+    "browser_tests_passed": 35,
+    "lint": "passed",
+    "web_build": "passed",
+    "browser_verified_first_audio_display_seconds": 0.62,
+    "final_single_worker_browser_first_audio_display_seconds": 0.32
+  },
+  "limitations": [
+    "Complete speech-turn latency still includes STT; no subsecond general call-agent claim.",
+    "No full combined twenty-call STT/LLM/telephony load test.",
+    "No Render or multi-hour release soak.",
+    "Illustrative cache mix is not production hit-rate evidence."
+  ],
+  "replica_voice_verification": {
+    "workers": [
+      {
+        "worker": 1,
+        "same_length_as_frozen": true,
+        "max_difference_from_frozen": 3.0517578125e-05
+      },
+      {
+        "worker": 2,
+        "same_length_as_frozen": true,
+        "max_difference_from_frozen": 3.0517578125e-05
+      }
+    ],
+    "replica_max_difference": 0.0
+  },
+  "final_default_smoke": {
+    "completed": true,
+    "first_audio_seconds": 3.9391898330068216,
+    "reply": "నమస్కారం! మీకు ఎలా సహాయం చేయగలను?",
+    "events": [
+      "start",
+      "text",
+      "audio",
+      "text",
+      "audio",
+      "done"
+    ]
+  },
+  "default_workers": 1
+}
